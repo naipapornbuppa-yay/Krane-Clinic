@@ -34,25 +34,13 @@
     const writerName=editorial?(en?'Krane Editorial':'ทีมบรรณาธิการ Krane'):article.author?.isMock?(en?'Writer to be confirmed':'รอยืนยันชื่อผู้เขียน'):article.author?.name||(en?'Writer to be confirmed':'รอยืนยันชื่อผู้เขียน');
     const occupation=editorial?(en?'Editorial team':'ทีมบรรณาธิการ'):article.author?.occupation||(en?'Occupation not supplied':'ยังไม่ระบุอาชีพ');
     const writer=card(en?'Written by':'ผู้เขียน',writerName,[occupation]);
-    const physician=review?.physician,confirmed=review?.medicalStatus==='reviewed';
-    // Names/status: supplied manuscript metadata in article-data.js.
-    // Specialties: client Doctor info sheet mirrored in doctor-source.js (17 Oct 2026).
-    // ATier publishes this license for the named physician; not an official registry-status check.
-    // Source: https://atierwellness.com/our-team/dr-kornphaka-kantikosum/
-    const hair=article.id.startsWith('library-hair-loss-'),weight=article.id.startsWith('library-obesity-');
-    const confirmedHairReviewer=confirmed&&/^library-hair-loss-0[1-5]$/.test(article.id)&&physician?.th==='พญ. กรผกา ขันติโกสุม'&&physician?.en==='Dr. Kornphaka Kantikosum';
-    const specialty=physician?(hair?(en?'Dermatology · Hair/scalp · Hair transplant':'ตจวิทยา · เส้นผม/หนังศีรษะ · ปลูกผม'):weight?(en?'Internal medicine · Clinical nutrition':'อายุรศาสตร์ · โภชนศาสตร์คลินิก'):''):'';
-    const license=confirmedHairReviewer?(en?'License 47576':'ว. 47576'):
-      physician?(en?'Medical license pending verification':'เลข ว. รอยืนยัน'):'';
-    const reviewerPhoto = physician?.th === 'พญ. กรผกา ขันติโกสุม'
-      ? 'assets/landing-573/doctors/client-doctor-ploy.png'
-      : physician?.th === 'อ.นพ. พหล สโรจวิสุทธิ์'
-        ? 'assets/landing-figma-20261115/doctor-portrait-3.webp'
-        : 'assets/product-hero/general-consultation-stethoscope-20261125.png';
-    const reviewer=card(en?'Medical reviewer':'แพทย์ผู้ตรวจทาน',physician?(en?physician.en:physician.th):(en?'Reviewer to be confirmed':'รอยืนยันชื่อผู้ตรวจทาน'),[
-      specialty,
-      !confirmed?(en?'Review completion not confirmed':'ยังไม่ยืนยันการตรวจทาน'):null
-    ],reviewerPhoto,license);
+    const physician=review?.physician;
+    const lang=en?'en':'th';
+    if(review?.medicalStatus!=='reviewed'||!physician?.[lang]) return [writer];
+    const license=physician.license?`${en?'License':'ว.'} ${physician.license}`:'';
+    const reviewer=card(en?'Medical reviewer':'แพทย์ผู้ตรวจทาน',physician[lang],[
+      physician.specialty?.[lang]
+    ],physician.photo,license);
     return [reviewer,writer];
   }
   function renderFeed(){
