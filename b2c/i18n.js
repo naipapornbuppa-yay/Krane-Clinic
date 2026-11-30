@@ -2785,7 +2785,8 @@
   // Thai is the default language on every page load for both apps.
   // English only sticks if the user explicitly chose it (saved "en") or ?lang=en is set.
   function boot() {
-    var en = (saved() === "en") || /[?&#]lang=en\b/.test(location.href);
+    var requested = new URLSearchParams(location.search).get("lang");
+    var en = requested === "en" || (requested !== "th" && ((saved() === "en") || /[?&#]lang=en\b/.test(location.href)));
     if (en) apply(false);
     else apply(true);
   }
