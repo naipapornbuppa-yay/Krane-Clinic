@@ -989,6 +989,7 @@
     'sexual-health': {
       th: 'นพ. กฤติน สกุลเชี่ยวการ',
       en: 'Dr. Kittin Sakulchiawkarn',
+      photo: 'assets/optimized-web/IMG_8539.webp',
       specialty: {th: 'ศัลยศาสตร์ระบบทางเดินปัสสาวะ · สุขภาพเพศชาย', en: 'Urology · Men’s health'}
     }
   };
