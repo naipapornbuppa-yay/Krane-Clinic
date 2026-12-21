@@ -33,3 +33,43 @@
 .doctor-duty-agenda-list .doctor-case-row{width:100%;text-align:left;}
 .doctor-duty-agenda-list>.hint{padding:14px 0;}
 @media(max-width:600px){.doctor-duty-agenda-panel{padding:16px;}.doctor-duty-agenda-list .doctor-case-row{grid-template-columns:auto auto minmax(0,1fr);}.doctor-duty-agenda-list .doctor-case-row>.badge{grid-column:3;justify-self:start;}}
+/* Production-style dashboard layout. The QA controls are opt-in via ?review=1. */
+#dashboard>[data-workflow="dashboard"]{display:none!important;}
+.doctor-duty__demo[hidden]{display:none!important;}
+.doctor-duty[data-review-mode=false]{gap:12px;padding:20px 24px;margin-bottom:16px;}
+.doctor-duty__context{margin-top:6px;font-size:12px;max-width:52ch;line-height:1.55;}
+.doctor-duty__notice:not([hidden]){margin:0;}
+.doctor-duty-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px;}
+.doctor-duty-metric{display:grid;text-align:left;gap:3px;padding:16px 18px;color:inherit;cursor:pointer;font:inherit;border:1px solid var(--line,#e5e7eb);background:#fff;}
+.doctor-duty-metric:hover,.doctor-duty-metric:focus-visible{outline:2px solid #8090c9;outline-offset:2px;}
+.doctor-duty-metric [data-metric-amount]{font-size:28px;font-weight:700;line-height:1.15;letter-spacing:-.03em;}
+.doctor-duty-metric [data-metric-label]{font-weight:600;font-size:14px;}
+.doctor-duty-metric small{font-size:12px;color:var(--muted,#657386);line-height:1.45;}
+.doctor-duty-agenda-panel .panel__head{border-bottom:1px solid var(--line,#e5e7eb);padding-bottom:10px;}
+.doctor-duty-agenda-list .doctor-case-row:focus-visible{outline:2px solid #8090c9;outline-offset:-2px;}
+.doctor-duty-agenda-list .doctor-case-row__patient{min-width:0;}
+.doctor-duty-agenda-list .doctor-case-row__patient b,.doctor-duty-agenda-list .doctor-case-row__patient small{overflow-wrap:anywhere;}
+.doctor-duty-agenda-list>.hint{text-align:center;padding:24px 12px;}
+.doctor-duty-offer [data-duty-accept]:focus-visible{outline:3px solid #7894d7;outline-offset:3px;}
+@media(max-width:600px){
+ .doctor-duty[data-review-mode=false]{padding:16px;}
+ .doctor-duty-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+ .doctor-duty-metric{padding:12px 8px;gap:4px;}
+ .doctor-duty-metric [data-metric-amount]{font-size:24px;}
+ .doctor-duty-metric [data-metric-label]{font-size:11px;line-height:1.45;}
+ .doctor-duty-metric small{font-size:10px;}
+ .doctor-duty-agenda-panel .panel__head .btn{padding:5px 6px;font-size:11px;}
+}
+/* Explicit status semantics: distinct hue with text, never color alone. */
+.role-doctor .badge[data-duty-status]{font-weight:600;max-width:100%;white-space:normal;text-align:center;}
+.role-doctor .badge[data-duty-status="waiting"],.role-doctor .badge[data-duty-status="callback"]{background:#fff3cf;color:#75530a;}
+.role-doctor .badge[data-duty-status="booked"]{background:#e6edff;color:#28569e;}
+.role-doctor .badge[data-duty-status="accepted"]{background:#e6f4f6;color:#17636a;}
+.role-doctor .badge[data-duty-status="in-consult"]{background:#eee7fa;color:#634395;}
+.role-doctor .badge[data-duty-status="completed"]{background:#e1f3e8;color:#216745;}
+.role-doctor .badge[data-duty-status="overdue"],.role-doctor .badge[data-duty-status="no-show"]{background:#fce7df;color:#a33b1e;}
+.role-doctor .badge[data-duty-status="cancelled"],.role-doctor .badge[data-duty-status="reassigned"]{background:#edf0f4;color:#586272;}
+.doctor-duty-metric[aria-pressed="true"]{border-color:#8298c8;background:#f1f5ff;}
+#consult .room__meta--secure[hidden]{display:none!important;}
+
+.doctor-duty-ready #dashboard>[data-doctor-online]{display:none!important;}
