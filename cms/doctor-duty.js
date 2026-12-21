@@ -57,6 +57,7 @@
   const t=(en,thai)=>th()?thai:en;
   const duty=createDuty(), api=()=>window.KraneClinical;
   const reviewMode=new URLSearchParams(location.search).get('review')==='1';
+  const fullCases=new URLSearchParams(location.search).get('cases')==='full';
   const clinicTime=()=>new Date();
   function currentShift(){try{return shiftInfo(api()?.schedule(api().doctorId()),clinicTime());}catch{return shiftInfo(null,clinicTime());}}
   function updateShift(){if(reviewMode)return;const f=currentShift(),s=duty.snapshot();if(s.state==='offline')duty.configure(f.canStart,f.started);else if(!s.shiftStarted&&f.started)duty.beginShift();if(s.state!=='offline'&&f.ended&&!s.stopAfter)duty.stop();}
@@ -82,7 +83,7 @@
   function put(s,v,r=panel){const el=$(s,r);if(el&&el.textContent!==String(v??''))el.textContent=v??'';}
   function syncCore(){
     const s=duty.snapshot(), pill=$('[data-status-pill]'), pillText=$('[data-status-pill-text]');
-    if(pill){pill.classList.toggle('is-off',s.state==='offline');pill.classList.toggle('oncall--busy',['break','occupied'].includes(s.state));}
+    if(pill){pill.classList.toggle('is-off',s.state==='offline');pill.classList.toggle('oncall--busy',['break','occupied'].includes(s.state));pill.dataset.serviceStatus=s.state;}
     if(pillText)pillText.textContent=statusLabel(s.state);
     const self=$('[data-self-status]');if(self){self.textContent=statusLabel(s.state);self.className='badge '+(s.state==='available'?'badge--done':s.state==='offline'?'badge--mute':'badge--warn');const row=self.closest('tr');if(row)row.dataset.dfStatus=s.state==='available'?'available':s.state==='offline'?'offline':'occupied';}
     const notice=$('[data-occupied-note]');if(notice)notice.hidden=true;
@@ -196,12 +197,31 @@
   const isPast=c=>priorCase(c,clinicTime());
   const caseStatus=c=>isElapsed(c,clinicTime())?t('Appointment overdue','เลยเวลานัด'):statusText(c.status);
   const badgeState=c=>isElapsed(c,clinicTime())?'overdue':(c.status||'waiting');
+  const statusIcons={
+    waiting:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    callback:'<path d="M3 8h12a6 6 0 0 1 0 12h-4M3 8l4-4M3 8l4 4"/>',
+    booked:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 11h16"/>',
+    accepted:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    'in-consult':'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
+    completed:'<path d="m5 12 4 4L19 6"/>',
+    overdue:'<path d="M12 3 2 20h20L12 3zM12 9v4M12 16h.01"/>',
+    'no-show':'<circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/>',
+    cancelled:'<path d="M6 6l12 12M18 6 6 18"/>',
+    reassigned:'<path d="M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4"/>'
+  };
+  function paintBadge(b,c){
+    const state=badgeState(c),label=caseStatus(c);
+    if(b.dataset.dutyStatus===state&&b.dataset.dutyLabel===label&&b.querySelector('svg'))return;
+    b.dataset.dutyStatus=state;b.dataset.dutyLabel=label;
+    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('width','13');icon.setAttribute('height','13');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.9');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');icon.setAttribute('aria-hidden','true');icon.innerHTML=statusIcons[state]||statusIcons.waiting;
+    const span=document.createElement('span');span.textContent=label;b.replaceChildren(icon,span);
+  }
   function syncQueueBadges(){
     if(!$('#queue.is-active'))return;let cases;try{cases=new Map(api().cases().map(c=>[c.id,c]));}catch{return;}
-    $$('[data-workflow-case]',$('#queue')).forEach(row=>{const c=cases.get(row.dataset.workflowCase),b=row.querySelector('.badge');if(!c||!b)return;const state=badgeState(c);if(b.dataset.dutyStatus!==state)b.dataset.dutyStatus=state;const label=caseStatus(c);if(b.textContent!==label)b.textContent=label;});
+    $$('[data-workflow-case]',$('#queue')).forEach(row=>{const c=cases.get(row.dataset.workflowCase),b=row.querySelector('.badge');if(!c||!b)return;paintBadge(b,c);});
   }
 
-  let filter='upcoming', agendaSignature='';
+  let filter=fullCases?'all':'upcoming', agendaSignature='';
   function showDetail(c){
     put('[data-duty-detail-kicker]',t('Patient summary · read only','ข้อมูลผู้ป่วย · ดูอย่างเดียว'),detail);put('#duty-detail-title',screenName(c),detail);
     put('[data-duty-detail-time-label]',t('Time','เวลา'),detail);put('[data-duty-detail-time]',caseTime(c),detail);
@@ -222,7 +242,7 @@
     $$('[data-agenda-filter]',agenda).forEach(b=>{let key=b.dataset.agendaFilter;b.textContent=tabLabels[key]+' '+cases.filter(c=>matches(c,key)).length;b.setAttribute('aria-pressed',String(key===filter));});
     $$('[data-metric]',summary).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.metric===filter)));
     const list=$('[data-agenda-list]',agenda);list.replaceChildren();
-    cases.filter(c=>matches(c,filter)).forEach(c=>{const row=document.createElement('button');row.type='button';row.className='doctor-case-row';row.innerHTML='<span class="doctor-case-row__time"></span><span class="avatar"></span><span class="doctor-case-row__patient"><b></b><small></small></span><span class="badge"></span>';row.querySelector('.doctor-case-row__time').textContent=caseTime(c);row.querySelector('.avatar').textContent=(c.name||'?')[0];row.querySelector('b').textContent=screenName(c);row.querySelector('small').textContent=categoryLabel(c.category)+' · '+(c.appointmentAt?t('Follow-up / appointment','นัดหมาย'):t('First consultation','ครั้งแรก'));const badge=row.querySelector('.badge');badge.dataset.dutyStatus=badgeState(c);badge.textContent=caseStatus(c);row.addEventListener('click',()=>showDetail(c));list.append(row);});
+    cases.filter(c=>matches(c,filter)).forEach(c=>{const row=document.createElement('button');row.type='button';row.className='doctor-case-row';row.innerHTML='<span class="doctor-case-row__time"></span><span class="avatar"></span><span class="doctor-case-row__patient"><b></b><small></small></span><span class="badge"></span>';row.querySelector('.doctor-case-row__time').textContent=caseTime(c);row.querySelector('.avatar').textContent=(c.name||'?')[0];row.querySelector('b').textContent=screenName(c);row.querySelector('small').textContent=categoryLabel(c.category)+' · '+(c.appointmentAt?t('Follow-up / appointment','นัดหมาย'):t('First consultation','ครั้งแรก'));const badge=row.querySelector('.badge');paintBadge(badge,c);row.addEventListener('click',()=>showDetail(c));list.append(row);});
     if(!list.children.length){const empty=document.createElement('p');empty.className='hint';empty.textContent=filter==='upcoming'?t('No upcoming consultations today','ไม่มีเคสที่ต้องปรึกษาต่อในวันนี้'):filter==='past'?t('No past consultations today','ยังไม่มีเคสที่ผ่านมาในวันนี้'):filter==='waiting'?t('No patients waiting','ไม่มีผู้ป่วยรอตรวจ'):filter==='booked'?t('No upcoming appointments','ไม่มีนัดหมายที่ยังไม่ถึงเวลา'):filter==='done'?t('No completed consultations today','ยังไม่มีเคสปรึกษาเสร็จในวันนี้'):t('No consultations today','ไม่มีรายการปรึกษาวันนี้');list.append(empty);}
   }
   agenda.addEventListener('click',e=>{const b=e.target.closest('[data-agenda-filter]');if(b){filter=b.dataset.agendaFilter;renderAgenda();}});
