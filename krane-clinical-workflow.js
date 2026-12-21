@@ -1,12 +1,44 @@
 /* Browser-only clinical workflow. One atomic snapshot per mutation; no backend/auth. */
 (() => {
  const guest=location.hostname==='naipapornbuppa-yay.github.io' && location.pathname==='/Krane-Clinic/b2c/krane-b2c.html' && new URLSearchParams(location.search).get('sandbox')==='guest';
- const gkey=k=>guest?'krane.guest-sandbox.v1:'+k:k;
+ const full=location.pathname.endsWith('/cms-doctor.html') && new URLSearchParams(location.search).get('cases')==='full';
+ const previewDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const gkey=k=>guest?'krane.guest-sandbox.v1:'+k:full?'krane.doctor-preview.v1:'+previewDay+':'+k:k;
  const api=window.KraneClinical;if(!api)return;
  const legacy={...api},key=gkey('krane.clinical.workflow.v1'),now=()=>new Date().toISOString(),uid=p=>p+'-'+crypto.randomUUID();
  const empty=()=>({version:1,revision:0,cases:{},plans:{},appointments:{},programs:{},requests:{},documents:{},orders:{},reviews:{},notifications:{}});
  const copy=v=>JSON.parse(JSON.stringify(v));
- function state(){const raw=localStorage.getItem(key);if(!raw)return empty();const s=JSON.parse(raw);if(s.version!==1||!s.cases)throw Error('ข้อมูลในเบราว์เซอร์อ่านไม่ได้ กรุณากู้คืนข้อมูลก่อนทำต่อ');return s;}
+ // An isolated, fictional review workspace. Never seed the normal linked patient store.
+ function reviewState(){
+  const s=empty(),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const start=new Date(day+'T00:00:00+07:00').getTime(), minute=Math.floor((Date.now()-start)/60000);
+  const stamp=m=>new Date(start+Math.max(0,Math.min(1439,m))*60000).toISOString();
+  const at=(offset)=>stamp(minute+offset);
+  const entries=[
+   ['CONS-2041','PT-2041','พิมพ์ชนก ว.','hair-skin','waiting',null,-8],
+   ['CONS-PV-01','PT-PV-01','ธนกร พ.','weight','waiting',null,-4],
+   ['CONS-PV-02','PT-PV-02','ณัฐชา ส.','skin','callback',null,-13],
+   ['CONS-PV-03','PT-PV-03','อาทิตย์ ร.','sexual-health','accepted',null,-2],
+   ['CONS-PV-04','PT-PV-04','กัญญา ม.','hair-skin','in-consult',null,-5],
+   ['CONS-PV-05','PT-PV-05','วรัญญา จ.','weight','booked',8,-144],
+   ['CONS-PV-06','PT-PV-06','ศรัณย์ น.','sleep','booked',17,-190],
+   ['CONS-PV-07','PT-PV-07','ชุติมา ก.','skin','booked',-27,-190],
+   ['CONS-PV-08','PT-PV-08','ปภาวี ต.','hair-skin','completed',-60,-50],
+   ['CONS-PV-09','PT-PV-09','กิตติพงษ์ ล.','general','completed',-110,-100],
+   ['CONS-PV-10','PT-PV-10','มนัสวี อ.','weight','cancelled',-85,-95],
+   ['CONS-PV-11','PT-PV-11','ศุภกร ด.','sexual-health','no-show',-40,-25],
+   ['CONS-PV-12','PT-PV-12','เบญจพร ค.','skin','reassigned',-130,-120]
+  ];
+  for(const [id,patientId,name,category,status,offset,updated] of entries){
+   const appointmentAt=offset===null?null:at(offset);
+   const c={id,patientId,name,category,status,doctorId:'DR-01',appointmentAt,at:at(updated-10),updatedAt:at(updated),revision:1,consent:true,channel:'Video consultation',answers:[]};
+   s.cases[id]=c;
+   if(appointmentAt){const aptId='APT-'+id;s.appointments[aptId]={id:aptId,encounterId:id,patientId,doctorId:'DR-01',at:appointmentAt,status:status==='booked'?'booked':status};}
+  }
+  return s;
+ }
+ const previewInitial=full?reviewState():null;
+ function state(){const raw=localStorage.getItem(key);if(!raw)return full?copy(previewInitial):empty();const s=JSON.parse(raw);if(s.version!==1||!s.cases)throw Error('ข้อมูลในเบราว์เซอร์อ่านไม่ได้ กรุณากู้คืนข้อมูลก่อนทำต่อ');return s;}
  function commit(fn){const s=copy(state()),revision=s.revision;const result=fn(s);if(state().revision!==revision)throw Error('ข้อมูลเปลี่ยนแล้ว กรุณาเปิดใหม่');s.revision++;localStorage.setItem(key,JSON.stringify(s));window.dispatchEvent(new Event('krane:clinical-change'));return copy(result??null);}
  const doctors=[
   {id:'DR-01',name:'แพทย์นรินทร์ ทานากะ',nameEn:'Dr. Narin Tanaka',licence:'42317'},
