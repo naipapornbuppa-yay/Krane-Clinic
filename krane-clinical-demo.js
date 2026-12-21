@@ -1,7 +1,9 @@
 /* Same-origin frontend demo adapter. No authentication, backend or medical rules. */
 (() => {
  const guest=location.hostname==='naipapornbuppa-yay.github.io' && location.pathname==='/Krane-Clinic/b2c/krane-b2c.html' && new URLSearchParams(location.search).get('sandbox')==='guest';
- const gkey=k=>guest?'krane.guest-sandbox.v1:'+k:k;
+ const full=location.pathname.endsWith('/cms-doctor.html') && new URLSearchParams(location.search).get('cases')==='full';
+ const previewDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const gkey=k=>guest?'krane.guest-sandbox.v1:'+k:full?'krane.doctor-preview.v1:'+previewDay+':'+k:k;
   const prefix=gkey('krane.clinical.v1.');
   const role=document.body?.classList.contains('role-doctor')?'doctor':location.pathname.includes('cms-doctor')?'doctor':'patient';
   const activeKey=prefix+role+'.active';
