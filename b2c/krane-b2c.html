@@ -1703,26 +1703,6 @@
     <div class="screen__footer stack-2"><button class="btn btn--primary" data-password-save disabled>บันทึกรหัสผ่านและไปต่อ</button></div>
   </section>
 
-  <section class="screen form-flow" id="social-confirm">
-    <div class="screen__top form-flow__top"><button class="back" data-back>‹</button><span class="ttl">Confirm your account</span></div>
-    <div class="screen__body stack-4 form-flow__body">
-      <div class="stack-2 form-flow__intro"><h2 class="h1">You’re signed in</h2></div>
-      <div class="auth-identity">
-        <span class="auth-provider" data-auth-provider-icon><svg class="brand-icon" aria-hidden="true"><use href="#logo-line"></use></svg></span>
-        <div class="grow"><strong data-auth-display-name>บัญชีของคุณ</strong><div class="hint" data-auth-email></div></div>
-        <span class="badge badge--ok">Verified</span>
-      </div>
-      <div class="auth-name-grid">
-        <div class="field float-field"><div class="float-field__box"><span class="float-field__slot"><input class="input" id="social-first-name" autocomplete="given-name" placeholder=" "><label for="social-first-name">First name</label></span></div></div>
-        <div class="field float-field"><div class="float-field__box"><span class="float-field__slot"><input class="input" id="social-last-name" autocomplete="family-name" placeholder=" "><label for="social-last-name">Last name</label></span></div></div>
-      </div>
-      <div class="auth-name-grid"><div class="field float-field" data-social-dob><div class="float-field__box"><span class="float-field__slot"><input class="input" id="social-birth-date" type="date" data-patient-dob autocomplete="bday" required><label for="social-birth-date">Date of birth</label></span></div></div><div class="field float-field"><div class="float-field__box"><span class="float-field__slot"><input class="input" id="social-phone" type="tel" autocomplete="tel" placeholder=" "><label for="social-phone">Phone number</label></span></div></div></div>
-      <div class="field float-field"><div class="float-field__box"><span class="float-field__slot"><input class="input" id="social-email" type="email" autocomplete="email" data-auth-email-input placeholder=" "><label for="social-email">Email</label></span></div></div>
-      <label class="auth-check"><span class="check"><input type="checkbox" checked><span class="box"></span></span><span class="hint">I confirm these details are mine and may be used for appointment updates, prescriptions and delivery.</span></label>
-    </div>
-    <div class="screen__footer stack-2 form-flow__footer"><button class="btn btn--primary" data-auth-continue>Confirm &amp; continue</button><button class="btn btn--ghost" data-back>Use another account</button></div>
-  </section>
-
   <!-- ===================== PATIENT PROFILE BEFORE CARE ===================== -->
   <section class="screen" id="patient-info">
     <div class="screen__top"><button class="back" data-back>‹</button><span class="ttl">ข้อมูลผู้รับบริการ</span></div>
@@ -1732,6 +1712,10 @@
            general-health pages. -->
       <div class="stack-3">
         <div data-shared-identity-fields="patient"></div>
+        <div class="stack-3" data-provider-enrollment-fields hidden>
+          <div class="field float-field"><div class="float-field__box"><span class="float-field__slot"><input class="input" id="patient-provider-dob" type="date" data-patient-dob autocomplete="bday"><label for="patient-provider-dob">Date of birth</label></span></div></div>
+          <div class="field float-field"><div class="float-field__box"><span class="float-field__slot"><input class="input" id="patient-provider-email" type="email" autocomplete="email" placeholder=" "><label for="patient-provider-email">Email</label></span></div></div>
+        </div>
       </div>
       <div class="stack-3" data-patient-payment-choice>
         <div class="section-label">ชำระเงินด้วยวิธีไหน</div>
@@ -3370,6 +3354,7 @@
     <div class="screen__footer stack-2">
       <button class="consent-scroll-cue" type="button" data-consent-scroll-cue data-consent-auto-scroll aria-label="อ่านต่อจนจบ"><span class="sr-only">อ่านต่อจนจบ</span><i data-lucide="arrow-down" class="ui-icon" aria-hidden="true"></i></button>
       <button class="btn btn--primary" data-consent-continue disabled>ยอมรับและไปต่อ</button>
+      <button class="btn btn--ghost" type="button" data-provider-account-switch hidden>Use another account</button>
     </div>
   </section>
 
@@ -3938,7 +3923,7 @@
   // so the 5-step care stepper must NOT show อาการ as done for them.
   let journeyActive = false;
   const JOURNEY_INTAKE = ['concern','conditions','intake1','intake2','intake3','intake4','intake5','intake-concern','intake-general'];
-  const JOURNEY_AUTH = ['signup','login','social-confirm','otp','consent-terms','patient-info','identity'];
+  const JOURNEY_AUTH = ['signup','login','otp','consent-terms','patient-info','identity'];
   // The public walkthrough starts clean. Existing-case protection is enabled only
   // after the demo enters the returning-patient profile state.
   let hasActiveCase = false;
@@ -4081,6 +4066,7 @@
     lastRequiredScreen:'concern',
     patientName:'',
     authProvider:'',
+    providerEnrollment:null,
     profileDisplayName:'',
     profilePictureUrl:'',
     lineProfilePictureUrl:'',
@@ -4282,7 +4268,7 @@
       identityVerified:false,returningIdentityValid:false,consentsComplete:false,
       verifiedPhone:'',phoneOtpPending:false,pendingPhone:'',phoneOtpReturn:'',
       phoneOtpDestination:'',phoneOtpCompletesAuth:false,lastRequiredScreen:'concern',patientName:'',
-      authProvider:'',profileDisplayName:'',profilePictureUrl:'',lineProfilePictureUrl:'',paymentPreference:'self-pay',
+      authProvider:'',providerEnrollment:null,profileDisplayName:'',profilePictureUrl:'',lineProfilePictureUrl:'',paymentPreference:'self-pay',
       consentRead:{pdpa:false,telemedicine:false},
       consentChecked:{pdpa:false,telemedicine:false,marketing:false},
       entryChannel:'direct',
@@ -4362,6 +4348,7 @@
     // patient may have a valid restored identity without repeating the password
     // creation step; the route already admits that state, so the consent controls
     // must not remain permanently disabled after the legal copy has been read.
+    if(flowState.entryChannel==='direct' && flowState.providerEnrollment && flowState.accountCreated) return true;
     const accountReady = flowState.accountCreated && flowState.otpVerified &&
       (flowState.passwordSet || flowState.returningIdentityValid);
     if(!accountReady) return false;
@@ -4594,7 +4581,7 @@
      while future stages stay neutral. */
   const careJourneyStageOrder = {
     1: ['concern','conditions','intake1','intake2','intake3','intake4','intake5','intake-concern',
-        'signup','login','social-confirm','otp','consent-terms','identity','patient-info','insurance-result'],
+        'signup','login','otp','consent-terms','identity','patient-info','insurance-result'],
     2: ['intake-general','matching','appointment','consultpay','consultpay-gw','consultpay-fail',
         'waitroom','consult','video','rx-writing','rx-plan','appointment-booked'],
     /* Tracking is not a step of the journey: by then it is finished and paid,
@@ -4627,7 +4614,7 @@
      it is named for. */
   const careJourneyMilestones={
     1:[['concern','conditions'],['intake1'],['intake2'],['intake3'],['intake4'],
-       ['intake5','intake-concern'],['signup','login','social-confirm','otp'],
+       ['intake5','intake-concern'],['signup','login','otp'],
        ['consent-terms'],['identity','patient-info','insurance-result']],
     2:[['intake-general'],['matching'],['appointment','appointment-booked'],
        ['consultpay','consultpay-gw','consultpay-fail'],['waitroom'],
@@ -8758,7 +8745,7 @@
     intake1:'conditions', intake2:'intake1', intake3:'intake2', intake4:'intake3',
     intake5:'intake4', 'intake-concern':'intake5', 'intake-general':'intake-concern',
     ineligible:'intake4',
-    signup:'intake-general', login:'landing', 'social-confirm':'signup',
+    signup:'intake-general', login:'landing',
     otp:'signup', 'consent-terms':'landing', identity:'consent-terms', 'patient-info':'identity', 'insurance-result':'insurance',
     matching:'patient-info', appointment:'matching', 'appointment-booked':'appointment',
     consultpay:'matching', 'consultpay-gw':'consultpay', 'consultpay-fail':'consultpay-gw', waitroom:'consultpay', consult:'waitroom',
@@ -10237,6 +10224,10 @@
     // Reading the prescription upload form does not start a new consultation.
     // Account and checkout guards still apply to subsequent submission steps.
     if(target==='upload-rx') return target;
+    if(flowState.providerEnrollment && flowState.entryChannel==='direct' &&
+       (REQUIRED_CARE_TARGETS.has(target) || DIRECT_PRE_DOCTOR_GATE_TARGETS.has(target) || ['profile','intake-general','identity'].includes(target))){
+      return flowState.consentsComplete ? (flowState.phoneOtpPending ? 'otp' : 'patient-info') : 'consent-terms';
+    }
     if(intakeSkipped(target)){
       const forward = skipForwardFrom(target);
       // Deep link into a screen this route never asks: the questionnaire is
@@ -10250,8 +10241,8 @@
        ticked while the CTA is still disabled because OTP has not happened. */
     if(target==='consent-terms'){
       if(!flowState.accountCreated) return 'signup';
-      if(!flowState.otpVerified) return 'otp';
-      if(!flowState.passwordSet && !flowState.returningIdentityValid) return 'set-password';
+      if(!flowState.otpVerified && !flowState.providerEnrollment) return 'otp';
+      if(!flowState.passwordSet && !flowState.returningIdentityValid && !flowState.providerEnrollment) return 'set-password';
       if(flowState.entryChannel==='partner' && !flowState.partnerPhoneVerified) return 'partner-patient-info';
     }
     if(flowState.entryChannel==='partner' && INTAKE_DRAFT_SCREENS.includes(target)){
@@ -10297,10 +10288,10 @@
     }
     if(target==='patient-info'){
       if(!flowState.accountCreated) return 'signup';
-      if(!flowState.otpVerified) return 'otp';
-      if(!flowState.passwordSet && !flowState.returningIdentityValid) return 'set-password';
+      if(!flowState.otpVerified && !flowState.providerEnrollment) return 'otp';
+      if(!flowState.passwordSet && !flowState.returningIdentityValid && !flowState.providerEnrollment) return 'set-password';
       if(!flowState.consentsComplete) return 'consent-terms';
-      if(identityRequired() && !flowState.identityVerified && !flowState.returningIdentityValid) return 'identity';
+      if(!flowState.providerEnrollment && identityRequired() && !flowState.identityVerified && !flowState.returningIdentityValid) return 'identity';
     }
     // Insurance details are shared by profile setup and partner entry. Both
     // contexts open this identity check before the ordinary clinical guard.
@@ -10325,6 +10316,7 @@
     return target;
   }
   function normalizeScreenTarget(target){
+    if(target==='social-confirm') return flowState.providerEnrollment ? (flowState.consentsComplete?'patient-info':'consent-terms') : 'signup';
     if(target==='intake1' && isGeneralPath()) return 'intake-concern';
     if(target==='intake-edu') return 'intake-general';
     if(target==='followups') return 'profile';
@@ -10530,6 +10522,7 @@
       enterTimer = setTimeout(() => scr.classList.remove('is-entering'), 1600);
     }
     if(id === 'consent-terms'){
+      document.querySelector('[data-provider-account-switch]').hidden=!flowState.providerEnrollment;
       // Client (16 Aug): every visit requires a fresh scroll-through, never a
       // continue button that's already enabled from a previous pass.
       consentRead.pdpa = false; consentRead.telemedicine = false;
@@ -11343,8 +11336,6 @@
       try{ if(e.source && e.source.postMessage) e.source.postMessage({krane:'navAck'}, '*'); }catch(x){}
     }
   });
-  let authNext = 'identity';
-  let socialCompletesAuth = false;
   const submissionLocks = new Set();
   function submitOnce(key,button,action){
     if(submissionLocks.has(key)) return;
@@ -11374,6 +11365,10 @@
      patient as the returning account the header already showed. */
   function restoreAuthenticatedAccount(){
     const storedAuth=readSessionJson(AUTH_PROFILE_KEY);
+    if(flowState.providerEnrollment){
+      isAuthenticated=false;
+      return;
+    }
     if(!storedAuth.authenticated){
       isAuthenticated=Boolean(flowState.accountCreated && flowState.otpVerified && flowState.passwordSet);
       return;
@@ -11408,8 +11403,25 @@
     const phone=document.getElementById('patient-phone');
     if(first) first.value=saved.firstName;
     if(last) last.value=saved.lastName;
+    const enrollment=flowState.providerEnrollment;
+    const enrollmentFields=document.querySelector('[data-provider-enrollment-fields]');
+    if(enrollmentFields) enrollmentFields.hidden=!enrollment;
+    if(enrollment){
+      const email=document.getElementById('patient-provider-email');
+      const dob=document.getElementById('patient-provider-dob');
+      if(email) email.value=enrollment.email || '';
+      if(dob){
+        dob.value=enrollment.birthDate || '';
+        dob.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+    }
     if(phone) {
-      phone.value=flowState.verifiedPhone ? formatPhoneForDisplay(flowState.verifiedPhone) : '';
+      const phoneValue=flowState.verifiedPhone || enrollment?.phone || '';
+      phone.value=phoneValue ? formatPhoneForDisplay(phoneValue) : '';
+      if(enrollment && !flowState.otpVerified){
+        phone.readOnly=false;
+        phone.removeAttribute('aria-readonly');
+      }
       if(isStaticGuestWalkthrough()){
         phone.readOnly=true;
         phone.setAttribute('aria-readonly','true');
@@ -11565,20 +11577,34 @@
     if(cap) cap.hidden=!editing;
   });
 
-  function completeAuthentication(destination){
-    const returning=socialCompletesAuth || Boolean(flowState.returningLogin);
-    applyAuthenticatedAccount({returning});
-    if(!returning){
-      flowState.signupDonePending=true;
-      persistFlowState();
-      show('consent-terms');
-      return;
-    }
-    if(flowState.draftReady){
-      show(nextAfterAuthentication(destination));
-      return;
-    }
-    show(destination || postAuthNext || 'profile');
+  // Local prototype: provider identity and possession of a phone are separate.
+  // A pending enrolment is not stored as a completed account.
+  function writeProviderAccount(provider,details){
+    writeSessionJson(AUTH_PROFILE_KEY,{
+      authenticated:true,provider,displayName:flowState.patientName || 'ผู้ใช้ Krane',
+      firstName:details.firstName || '',lastName:details.lastName || '',
+      phone:flowState.verifiedPhone || '',phoneVerified:true,
+      email:details.email || '',birthDate:details.birthDate || '',
+      pictureUrl:details.pictureUrl || ''
+    });
+  }
+  function finishProviderEnrollment(){
+    const details=flowState.providerEnrollment;
+    if(!details || !flowState.otpVerified || !flowState.verifiedPhone)return;
+    flowState.providerEnrollment=null;
+    flowState.passwordSet=true; // Existing account-ready flag, not a provider password.
+    isAuthenticated=true;
+    writeProviderAccount(flowState.authProvider,details);
+  }
+  function resetProviderEnrollment(){
+    clearPhoneOtpContext();
+    Object.assign(flowState,{
+      providerEnrollment:null,authProvider:'',accountCreated:false,otpVerified:false,
+      passwordSet:false,verifiedPhone:'',returningIdentityValid:false,returningLogin:false,
+      signupDonePending:false,consentsComplete:false,patientInfoComplete:false,
+      patientInfoOtpRequired:false,patientName:'',profileDisplayName:'',profilePictureUrl:'',lineProfilePictureUrl:''
+    });
+    isAuthenticated=false;
   }
   // navigation
   document.body.addEventListener('click', e => {
@@ -11697,67 +11723,54 @@
       show('pharmacy-search',!noStock.closest('.rail'));
       return;
     }
-    // OAuth demo: each provider returns to a visible confirmation step before entering the app.
+    const switchProvider = e.target.closest('[data-provider-account-switch]');
+    if(switchProvider && flowState.providerEnrollment){
+      const origin=flowState.providerEnrollment.origin;
+      resetProviderEnrollment();
+      persistFlowState();
+      show(origin==='login'?'login':'signup');
+      return;
+    }
+    // Model the provider callback locally: no requests to LINE or Google.
     const social = e.target.closest('[data-social]');
     if(social){
-      const provider = social.dataset.social;
-      flowState.authProvider=provider;
-      socialCompletesAuth = Boolean(social.closest('#login'));
-      flowState.returningLogin = socialCompletesAuth;
-      persistFlowState();
-      authNext = socialCompletesAuth ? postAuthNext : (social.dataset.authNext || 'consent-terms');
-      const name = document.querySelector('[data-auth-provider-name]'); if(name) name.textContent = provider;
-      const providerIcons={Google:'#logo-google',Apple:'#logo-apple',LINE:'#logo-line'};
-      const use = document.querySelector('[data-auth-provider-icon] use'); if(use) use.setAttribute('href', providerIcons[provider] || '#logo-line');
-      // The prototype has no live OAuth callback. Reuse only profile fields
-      // actually returned by an integration or saved from this provider.
+      const provider=social.dataset.social;
+      const origin=social.closest('#login') ? 'login' : 'signup';
       const saved=readSessionJson(AUTH_PROFILE_KEY);
-      const providerData=window.kraneOAuthProfiles?.[provider]
-        || (saved.authenticated && saved.provider===provider ? saved : {});
-      const savedName=splitRecipientName(providerData.displayName);
-      const first=String(providerData.firstName || savedName.firstName || '').trim();
-      const last=String(providerData.lastName || savedName.lastName || '').trim();
-      const email=String(providerData.email || '').trim();
-      const phone=String(providerData.phone || (saved.provider===provider ? flowState.verifiedPhone : '') || '').trim();
-      const displayName=document.querySelector('[data-auth-display-name]');
-      if(displayName) displayName.textContent=[first,last].filter(Boolean).join(' ') || 'บัญชีของคุณ';
-      const emailLabel=document.querySelector('[data-auth-email]'); if(emailLabel) emailLabel.textContent=email;
-      for(const [field,value] of [['social-first-name',first],['social-last-name',last],['social-email',email],['social-birth-date',providerData.birthDate || ''],['social-phone',phone ? formatPhoneForDisplay(phone) : '']]){
-        const input=document.getElementById(field);
-        if(input){
-          input.value=value;
-          if(field==='social-birth-date') input.dispatchEvent(new Event('input',{bubbles:true}));
-        }
-      }
-      show('social-confirm'); return;
-    }
-    const authContinue = e.target.closest('[data-auth-continue]');
-    if(authContinue){
-      const phone=document.getElementById('social-phone')?.value.trim() || '';
-      const birthDate=document.getElementById('social-birth-date');
-      if(!(window.KranePatientDatePicker?.valid(birthDate) ?? Boolean(birthDate?.value))){
-        showActionToast('กรุณาเลือกวันเกิด','warning');
-        if(window.KranePatientDatePicker) window.KranePatientDatePicker.focus(birthDate);
-        else birthDate?.focus();
-        return;
-      }
-      if(!isValidThaiMobile(phone)){
-        showActionToast('กรุณากรอกเบอร์มือถือ 10 หลักให้ถูกต้อง','warning');
-        document.getElementById('social-phone')?.focus();
-        return;
-      }
-      const phoneChanged=normalizePhone(phone)!==normalizePhone(flowState.verifiedPhone);
-      if(phoneChanged || !flowState.otpVerified){
-        flowState.pendingPhone=normalizePhone(phone);
-        flowState.phoneOtpPending=true;
-        flowState.phoneOtpReturn='social-confirm';
-        flowState.phoneOtpDestination=authNext;
-        flowState.phoneOtpCompletesAuth=true;
+      const matched=saved.authenticated && saved.provider===provider;
+      const details=window.kraneOAuthProfiles?.[provider] || (matched ? saved : {});
+      const name=splitRecipientName(details.displayName);
+      const profile={
+        origin,firstName:String(details.firstName || name.firstName || '').trim(),
+        lastName:String(details.lastName || name.lastName || '').trim(),
+        email:String(details.email || '').trim(),phone:normalizePhone(details.phone || ''),
+        birthDate:String(details.birthDate || ''),pictureUrl:String(details.pictureUrl || '')
+      };
+      const savedEmail=String(saved.email || '').trim().toLowerCase();
+      const sameAccount=matched && (!details.email || (!!savedEmail && profile.email.toLowerCase()===savedEmail));
+      const returning=origin==='login' && sameAccount && saved.phoneVerified!==false && isValidThaiMobile(saved.phone || '');
+      resetProviderEnrollment();
+      flowState.authProvider=provider;
+      flowState.accountCreated=true;
+      flowState.patientName=[profile.firstName,profile.lastName].filter(Boolean).join(' ');
+      flowState.profileDisplayName=flowState.patientName;
+      flowState.profilePictureUrl=profile.pictureUrl;
+      if(returning){
+        Object.assign(flowState,{verifiedPhone:normalizePhone(saved.phone),otpVerified:true,passwordSet:true,
+          returningLogin:true,returningIdentityValid:true,consentsComplete:true,patientInfoComplete:true});
+        isAuthenticated=true;
+        writeProviderAccount(provider,profile);
         persistFlowState();
-        show('otp');
+        show(flowState.draftReady ? nextAfterAuthentication(postAuthNext) : (postAuthNext || 'profile'));
         return;
       }
-      submitOnce('social-confirm',authContinue,() => completeAuthentication(authNext));
+      // Do not inherit a different account's completed sign-in state.
+      writeSessionJson(AUTH_PROFILE_KEY,{});
+      flowState.entryChannel='direct';
+      flowState.providerEnrollment=profile;
+      flowState.patientInfoOtpRequired=true;
+      persistFlowState();
+      show('consent-terms');
       return;
     }
     const signupPhone = e.target.closest('[data-signup-phone]');
@@ -11767,6 +11780,7 @@
       if(!isValidThaiMobile(phone)){ showActionToast('กรุณากรอกเบอร์มือถือ 10 หลักให้ถูกต้อง','warning'); return; }
       if(!signupPasswordReady()){ showActionToast('ตั้งรหัสผ่านให้ครบเงื่อนไขและตรงกันทั้งสองช่อง','warning'); document.getElementById('signup-password')?.focus(); return; }
       submitOnce('signup-phone',signupPhone,() => {
+        if(flowState.providerEnrollment) resetProviderEnrollment();
         flowState.signupPasswordChosen=true;
         flowState.accountCreated=true;
         flowState.patientInfoComplete=false;
@@ -11795,6 +11809,7 @@
       if(!isValidThaiMobile(phone)){ showActionToast('กรุณากรอกเบอร์มือถือ 10 หลักให้ถูกต้อง','warning'); return; }
       if(!password){ showActionToast('กรุณากรอกรหัสผ่าน','warning'); document.getElementById('login-password')?.focus(); return; }
       submitOnce('login-submit',loginSubmit,() => {
+        if(flowState.providerEnrollment) resetProviderEnrollment();
         flowState.accountCreated=true;
         flowState.otpVerified=true;
         flowState.passwordSet=true;
@@ -11867,19 +11882,12 @@
         submitOnce('phone-change-otp',authComplete,() => {
           const returnTarget=flowState.phoneOtpReturn || 'patient-info';
           const destination=flowState.phoneOtpDestination;
-          const completesAuth=flowState.phoneOtpCompletesAuth;
           flowState.verifiedPhone=flowState.pendingPhone || flowState.verifiedPhone;
           flowState.otpVerified=true;
           clearPhoneOtpContext();
           persistFlowState();
           const patientPhone=document.getElementById('patient-phone');
-          const socialPhone=document.getElementById('social-phone');
           if(patientPhone) patientPhone.value=formatPhoneForDisplay(flowState.verifiedPhone);
-          if(socialPhone) socialPhone.value=formatPhoneForDisplay(flowState.verifiedPhone);
-          if(completesAuth){
-            completeAuthentication(destination);
-            return;
-          }
           if(patientPhone){
             patientPhone.readOnly=true;
             patientPhone.setAttribute('aria-readonly','true');
@@ -11889,6 +11897,7 @@
           if(note) note.textContent='ยืนยันด้วยรหัส OTP แล้ว';
           if(edit) edit.textContent='เปลี่ยนเบอร์';
           if(destination){
+            if(returnTarget==='patient-info') finishProviderEnrollment();
             flowState.patientInfoComplete=true;
             flowState.patientInfoOtpRequired=false;
             flowState.lastRequiredScreen=destination;
@@ -12101,7 +12110,23 @@
         ? (document.querySelector('#patient-info [data-patient-payment-choice-value][aria-selected="true"]')?.dataset.patientPaymentChoiceValue || '')
         : 'self-pay';
       if(!name){ showActionToast('กรุณากรอกชื่อและนามสกุล','warning'); return; }
-      if(flowState.patientInfoOtpRequired){
+      if(flowState.providerEnrollment){
+        const d=document.getElementById('patient-provider-dob');
+        const email=document.getElementById('patient-provider-email');
+        if(!(window.KranePatientDatePicker?.valid(d) ?? Boolean(d?.value))){
+          showActionToast('กรุณาเลือกวันเกิด','warning');
+          if(window.KranePatientDatePicker) window.KranePatientDatePicker.focus(d); else d?.focus();
+          return;
+        }
+        if(email && !email.validity.valid){email.reportValidity();return;}
+        Object.assign(flowState.providerEnrollment,{
+          firstName:document.getElementById('patient-first-name')?.value.trim() || '',
+          lastName:document.getElementById('patient-last-name')?.value.trim() || '',
+          birthDate:d.value,email:email?.value.trim() || '',
+          phone:normalizePhone(phoneInput?.value || '')
+        });
+      }
+      if(flowState.patientInfoOtpRequired || flowState.providerEnrollment){
         const phone=normalizePhone(phoneInput?.value || flowState.verifiedPhone);
         if(!isValidThaiMobile(phone)){
           showActionToast('กรุณากรอกเบอร์มือถือ 10 หลักให้ถูกต้อง','warning');
@@ -12222,7 +12247,7 @@
         // general health or continue toward doctor matching.
         const consentNext = consentSource==='partner'
           ? 'partner-idcard'
-          : (showSignupDone ? 'patient-info' : (!flowState.draftReady || isStaticGuestWalkthrough())
+          : ((showSignupDone || flowState.providerEnrollment) ? 'patient-info' : (!flowState.draftReady || isStaticGuestWalkthrough())
               ? nextAfterAuthentication()
               : 'patient-info');
         flowState.lastRequiredScreen=consentNext;
@@ -12727,7 +12752,7 @@
         const returnTarget=flowState.phoneOtpReturn || 'patient-info';
         clearPhoneOtpContext();
         persistFlowState();
-        if(returnTarget==='patient-info'){
+        if(returnTarget==='patient-info' && !flowState.providerEnrollment){
           const phone=document.getElementById('patient-phone');
           const note=document.querySelector('#patient-info [data-phone-note]');
           const edit=document.querySelector('#patient-info [data-phone-edit]');
@@ -12887,7 +12912,6 @@
     'ineligible':       { id:'KRANE-F04', name:'Health Intake, Not Eligible (edge state)', stories:['US-F04.7: Ineligible patients are clearly told to seek in-person care','US-F04.8: Option to review answers or return home'] },
     'signup':           { id:'KRANE-F03', name:'Create Account', stories:['A new patient creates an account with the phone number already carried into OTP','OTP verifies the account but never skips patient information, identity, or current consent','The completed intake draft remains available throughout authentication'] },
     'login':            { id:'KRANE-F03', name:'Log In, Returning User', stories:['A returning patient verifies the phone number with OTP','A still-valid identity may skip repeat identity verification','Current PDPA and telemedicine consent remains mandatory before matching'] },
-    'social-confirm':   { id:'KRANE-F03', name:'Social Login Callback, Confirm Account', stories:['Client 14 Jul: LINE / Google login returns to a clear confirmation screen before continuing','Patient reviews the verified identity and contact details shared by the provider','New-patient and returning-patient routes continue to the correct next step'] },
     'matching':         { id:'KRANE-F09 + KRANE-F11', name:'Doctor Matching (Auto-match default)', stories:['US-F09.1: Auto-match assigns an available licensed doctor without a redundant introduction screen','US-F11.1: The patient sees one waiting state while a doctor is assigned','If no doctor is immediately available, the system offers the next suitable appointment without sending the patient to an error page'] },
     'consultpay':       { id:'KRANE-F39 + KRANE-F09', name:'Consultation Fee Payment', stories:['US-F39.1: Discount / coupon code can be entered at checkout','Prototype assumption: Payment 1 is consultation fee only and is required before entering the waiting room','Prototype assumption: medicine and delivery remain a separate payment after prescription acceptance'] },
     'waitroom':         { id:'KRANE-F14', name:'Waiting Room, Doctor Joins First', stories:['US-F14.4: Doctor joins first before patient enters the consultation room','Client v3: the patient cannot enter a blank room; the Enter button unlocks only when the doctor admits them','Patient sees current status, estimated next step, and what to prepare while waiting'] },
