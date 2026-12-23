@@ -147,14 +147,14 @@ function logistics(box,s,w){
   const c=w.cases[o.encounterId];if(!c)continue;
   const paid=o.status==='paid'||c.orderStatus==='paid';
   const step=Math.max(Number(o.portalStep)||1,paid?4:1),title=status('Order Status',step);
-  const card=listCard(o.id,title,small([stamp(o.at),o.branch, o.source||status('Order Source',c.partner?'2':'1')].filter(Boolean).join(' · ')));
+  const card=listCard(o.id,title,small([stamp(o.at),o.branch, o.source||status('Order Source',(c.partner||c.channel==='partner')?'2':'1')].filter(Boolean).join(' · ')));
   const update=(action,patch)=>clinicalChange(action,o.id,x=>{
    const v=x.orders[o.id];if(JSON.stringify(v)!==JSON.stringify(o))throw Error(stale);
    Object.assign(v,patch,{updatedAt:now()});notify(x,c,patch.message||status('Order Status',patch.portalStep||step));
   });
   if(step<9&&!o.branch){
    const branch=field(T('สาขาที่รับผิดชอบ','Responsible branch'));
-   const source=select(T('ช่องทางออเดอร์','Order source'),fields['Order Source'].map(option),c.partner?'2':'1');
+   const source=select(T('ช่องทางออเดอร์','Order source'),fields['Order Source'].map(option),(c.partner||c.channel==='partner')?'2':'1');
    card.append(line(source,branch,button(T('เลือกสาขา','Select branch'),()=>update('branch',{branch:branch.get(),source:status('Order Source',source.get()),portalStep:Math.max(step,2)}))));
   }else if(step===2)card.append(button(status('Order Status',3),()=>update('order.confirm',{portalStep:3})));
   else if(step===3)card.append(small(T('รอผู้ป่วยชำระเงิน','Waiting for patient payment')));
@@ -208,7 +208,7 @@ function finance(box,s){
 }
 function reports(box,s,w){
  const orders=values(w.orders),cases=values(w.cases),paid=orders.filter(o=>o.status==='paid'&&!o.creditReason);
- const totals=[[T('การปรึกษา','Consultations'),cases.length],[T('ปรึกษาสำเร็จ','Completed'),cases.filter(c=>c.status==='completed').length],[T('ออเดอร์','Orders'),orders.length],[T('ยอดรับที่มีข้อมูล (บาท)','Recorded sales (THB)'),paid.reduce((n,o)=>n+(Number(o.paidAmount)||0),0)],[T('ยังไม่มียอดรับ','Missing amounts'),paid.filter(o=>!o.paidAmount).length],[T('ยอดไม่ตรง','Unreconciled'),s.finance.filter(r=>r.status==='mismatch').length]];
+ const totals=[[T('การปรึกษา','Consultations'),cases.length],[T('ปรึกษาสำเร็จ','Completed'),cases.filter(c=>c.status==='completed').length],[T('ออเดอร์','Orders'),orders.length],[T('ยอดรับที่มีข้อมูล (บาท)','Recorded sales (THB)'),paid.reduce((n,o)=>n+(Number(o.paidAmount)||0),0)],[T('ยังไม่มียอดรับ','Missing amounts'),paid.filter(o=>o.paidAmount==null).length],[T('ยอดไม่ตรง','Unreconciled'),s.finance.filter(r=>r.status==='mismatch').length]];
  const p=panel(T('ภาพรวมในเบราว์เซอร์นี้','Local activity'),node('div','portal-grid',...totals.map(([name,n])=>node('div','portal-card',small(name),node('b','portal-number',n.toLocaleString())))),button(T('ดาวน์โหลดรายงาน CSV','Export CSV'),()=>csv('krane-report',[['Metric','Value'],...totals])));
  box.append(p);
 }
@@ -335,6 +335,59 @@ function quality(box,s){
  }
  box.append(p);
 }
+
+function setupQuestions(){
+ const trigger=$('[data-question-edit]'),hint=$('#quiz-build-note');
+ hint.textContent=T('แก้ไขคำถามเสริมในชุดทดสอบเท่านั้น คงคำถามหลักและการคัดกรองเดิม','Supplemental questions in the review build only. Core screening stays unchanged.');
+ trigger.textContent=T('จัดการคำถามเสริม','Manage extra questions');
+ const body=node('div','portal-card');body.hidden=true;hint.after(body);
+ const programs=[['general',label(fields['Health Program'][0])],['weight','re:body'],['hair','re:hair'],['sexual','re:flow'],['skin',T('ผิว','Skin')],['sleep',T('การนอน','Sleep')],['hormone',T('ฮอร์โมน','Hormone')]];
+ const target=select(T('แบบสอบถาม','Questionnaire'),programs),lang=select(T('ภาษา','Language'),[['th','ไทย'],['en','English']]);
+ const title=field(T('คำถาม','Question')),choices=field(T('ตัวเลือก บรรทัดละหนึ่งข้อ','Options, one per line'),'textarea');
+ const type=select(T('วิธีตอบ','Answer type'),[['single',T('เลือกหนึ่งข้อ','Single choice')],['multi',T('เลือกหลายข้อ','Multiple choice')]]);
+ const preview=node('div','portal-panel'),list=node('div','portal-panel');
+ let current=null;
+ const optionList=()=>[...new Set(choices.input.value.split('\n').map(v=>v.trim()).filter(Boolean))];
+ function draw(){
+  preview.replaceChildren(strong(title.input.value));
+  const group=id();
+  for(const v of optionList()){
+   const input=node('input');input.type=type.get()==='multi'?'checkbox':'radio';input.name=group;
+   preview.append(node('label','',input,' '+v));
+  }
+ }
+ function reset(){
+  current=null;title.input.value=choices.input.value='';type.input.value='single';draw();
+  list.replaceChildren();
+  const items=(state().questions||[]).filter(r=>r.program===target.get()&&r.lang===lang.get());
+  for(const v of items){
+   const edit=button(T('แก้ไข','Edit'),()=>{current=v;title.input.value=v.title;choices.input.value=v.options.join('\n');type.input.value=v.type;draw();title.input.focus();return false;},'secondary');
+   const toggle=button(v.active?T('ปิดใช้งาน','Disable'):T('เปิดในชุดทดสอบ','Enable in review'),()=>{
+    change('question.toggle',v.id,x=>{const r=x.questions.find(t=>t.id===v.id);if(r?.updated!==v.updated)throw Error(stale);r.active=!r.active;r.updated=now();});reset();
+   },v.active?'danger':'primary');
+   list.append(listCard(v.title,v.active?T('เปิด','Enabled'):T('ร่าง','Draft'),text(v.options.join(' / ')),line(edit,toggle)));
+  }
+  if(!items.length)list.append(empty());
+ }
+ const save=button(T('บันทึกร่าง','Save draft'),()=>{
+  const v={id:current?.id||id(),program:target.get(),lang:lang.get(),title:title.get(),type:type.get(),options:optionList(),active:false,updated:now()};
+  if(v.options.length<2)throw Error(T('ต้องมีอย่างน้อย 2 ตัวเลือก','At least two options required'));
+  change('question.save',v.id,x=>{
+   x.questions??=[];const prev=x.questions.find(t=>t.id===v.id);
+   if(prev?.updated!==current?.updated)throw Error(stale);
+   if(prev)Object.assign(prev,v);else x.questions.push(v);
+  });reset();
+ });
+ target.input.onchange=lang.input.onchange=reset;
+ for(const el of [title,choices,type])el.input.oninput=draw;
+ body.append(line(target,lang),line(title,type),choices,strong(T('ตัวอย่าง','Preview')),preview,line(save,button(T('เริ่มใหม่','Clear'),()=>{reset();return false;},'secondary')),list);
+ trigger.setAttribute('aria-expanded','false');
+ trigger.onclick=()=>{body.hidden=!body.hidden;trigger.setAttribute('aria-expanded',String(!body.hidden));if(!body.hidden)reset();};
+ const link=$('[data-question-link]');link.hidden=role!=='Super Admin';
+ link.onclick=()=>{go('config');if(body.hidden)trigger.click();trigger.scrollIntoView({block:'center'});};
+}
+
+
 const handlers={service:support,logistics,privacy,finance,reports,approvals,governance,quality};
 const notice=node('div','portal-notice');notice.hidden=true;notice.dataset.portalAlert='';notice.setAttribute('role','status');document.body.append(notice);
 const rail=$('.cms-rail'),picker=select(T('ดูตัวอย่างตามบทบาท','Preview role'),staff,role);
@@ -366,6 +419,7 @@ function nav(){
  });
  $$('.cms-rail__group').forEach(n=>n.hidden=role!=='Super Admin'&&role!=='Doctor');
  if(!doctor){
+  $('[data-question-link]').textContent=T('จัดการแบบสอบถาม','Intake quiz');
   $('[data-user-name]').textContent=role;
   $('#content button[value="Published"]').hidden=role!=='Super Admin';
 
@@ -414,6 +468,7 @@ addEventListener('storage',e=>{
  render();
 });
 if(!doctor){
+ setupQuestions();
  if(role==='Admin'){
   $$('#cases [data-service]').forEach(el=>el.removeAttribute('data-service'));
   const tracking=$('[data-golden-open-tracking]');if(tracking)tracking.hidden=true;
