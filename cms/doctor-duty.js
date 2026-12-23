@@ -216,11 +216,21 @@
     const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('width','13');icon.setAttribute('height','13');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.9');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');icon.setAttribute('aria-hidden','true');icon.innerHTML=statusIcons[state]||statusIcons.waiting;
     const span=document.createElement('span');span.textContent=label;b.replaceChildren(icon,span);
   }
+  // Paint the status as soon as cards are drawn, including after a search.
+  document.addEventListener('krane:case-badge',event=>paintBadge(event.target,event.detail));
   function syncQueueBadges(){
     if(!$('#queue.is-active'))return;let cases;try{cases=new Map(api().cases().map(c=>[c.id,c]));}catch{return;}
     $$('[data-workflow-case]',$('#queue')).forEach(row=>{const c=cases.get(row.dataset.workflowCase),b=row.querySelector('.badge');if(!c||!b)return;paintBadge(b,c);});
   }
 
+  const agendaSearch=$('.cms-top__search input');
+  agendaSearch?.addEventListener('input',()=>{
+    if(page.classList.contains('is-active'))renderAgenda();
+    else if($('#queue.is-active')){
+      const field=$('[data-workflow="queue"] input');
+      if(field){field.value=agendaSearch.value;field.dispatchEvent(new Event('input'));}
+    }
+  });
   let filter=fullCases?'all':'upcoming', agendaSignature='';
   function showDetail(c){
     put('[data-duty-detail-kicker]',t('Patient summary · read only','ข้อมูลผู้ป่วย · ดูอย่างเดียว'),detail);put('#duty-detail-title',screenName(c),detail);
@@ -231,7 +241,12 @@
   function renderAgenda(){
     let cases=[];try{cases=api().cases().filter(c=>(c.doctorId||'DR-01')===api().doctorId());}catch{}
     cases=todayCases(cases,clinicTime());
-    const sig=JSON.stringify([cases,filter,th(),Math.floor(Date.now()/60000)]);if(sig===agendaSignature)return;agendaSignature=sig;
+    const term=agendaSearch?.value.trim().toLowerCase()||'';
+    const sig=JSON.stringify([cases,term,filter,th(),Math.floor(Date.now()/60000)]);if(sig===agendaSignature)return;agendaSignature=sig;
+    if(agendaSearch){
+      agendaSearch.placeholder=t('Search patients or case ID','ค้นหาผู้ป่วยหรือเลขเคส');
+      agendaSearch.setAttribute('aria-label',agendaSearch.placeholder);
+    }
     put('[data-agenda-title]',t('Today’s agenda','งานวันนี้'),agenda);put('[data-agenda-hint]',t('Select a case to view details.','เลือกเคสเพื่อดูรายละเอียด'),agenda);put('[data-agenda-queue]',t('View all consultations','ดูการปรึกษาทั้งหมด'),agenda);
     const counts={waiting:cases.filter(c=>['waiting','callback','accepted'].includes(c.status||'waiting')).length,booked:cases.filter(c=>c.status==='booked'&&!isElapsed(c,clinicTime())).length,done:cases.filter(c=>c.status==='completed').length};
     const labels={waiting:[t('Waiting','รอตรวจ'),t('Ready for review','พร้อมให้คำปรึกษา')],booked:[t('Appointments','นัดหมายวันนี้'),t('Upcoming appointments','นัดที่ยังไม่ถึงเวลา')],done:[t('Completed','ปรึกษาเสร็จแล้ว'),t('Completed today','ภายในวันนี้')]};
@@ -242,8 +257,8 @@
     $$('[data-agenda-filter]',agenda).forEach(b=>{let key=b.dataset.agendaFilter;b.textContent=tabLabels[key]+' '+cases.filter(c=>matches(c,key)).length;b.setAttribute('aria-pressed',String(key===filter));});
     $$('[data-metric]',summary).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.metric===filter)));
     const list=$('[data-agenda-list]',agenda);list.replaceChildren();
-    cases.filter(c=>matches(c,filter)).forEach(c=>{const row=document.createElement('button');row.type='button';row.className='doctor-case-row';row.innerHTML='<span class="doctor-case-row__time"></span><span class="avatar"></span><span class="doctor-case-row__patient"><b></b><small></small></span><span class="badge"></span>';row.querySelector('.doctor-case-row__time').textContent=caseTime(c);row.querySelector('.avatar').textContent=(c.name||'?')[0];row.querySelector('b').textContent=screenName(c);row.querySelector('small').textContent=categoryLabel(c.category)+' · '+(c.appointmentAt?t('Follow-up / appointment','นัดหมาย'):t('First consultation','ครั้งแรก'));const badge=row.querySelector('.badge');paintBadge(badge,c);row.addEventListener('click',()=>showDetail(c));list.append(row);});
-    if(!list.children.length){const empty=document.createElement('p');empty.className='hint';empty.textContent=filter==='upcoming'?t('No upcoming consultations today','ไม่มีเคสที่ต้องปรึกษาต่อในวันนี้'):filter==='past'?t('No past consultations today','ยังไม่มีเคสที่ผ่านมาในวันนี้'):filter==='waiting'?t('No patients waiting','ไม่มีผู้ป่วยรอตรวจ'):filter==='booked'?t('No upcoming appointments','ไม่มีนัดหมายที่ยังไม่ถึงเวลา'):filter==='done'?t('No completed consultations today','ยังไม่มีเคสปรึกษาเสร็จในวันนี้'):t('No consultations today','ไม่มีรายการปรึกษาวันนี้');list.append(empty);}
+    cases.filter(c=>matches(c,filter)&&[c.name,c.id,c.patientId].join(' ').toLowerCase().includes(term)).forEach(c=>{const row=document.createElement('button');row.type='button';row.className='doctor-case-row';row.innerHTML='<span class="doctor-case-row__time"></span><span class="avatar"></span><span class="doctor-case-row__patient"><b></b><small></small></span><span class="badge"></span>';row.querySelector('.doctor-case-row__time').textContent=caseTime(c);row.querySelector('.avatar').textContent=(c.name||'?')[0];row.querySelector('b').textContent=screenName(c);row.querySelector('small').textContent=categoryLabel(c.category)+' · '+(c.appointmentAt?t('Follow-up / appointment','นัดหมาย'):t('First consultation','ครั้งแรก'));const badge=row.querySelector('.badge');paintBadge(badge,c);row.addEventListener('click',()=>showDetail(c));list.append(row);});
+    if(!list.children.length){const empty=document.createElement('p');empty.className='hint';empty.textContent=term?t('No matching cases','ไม่พบเคสที่ตรงกับคำค้น'):filter==='upcoming'?t('No upcoming consultations today','ไม่มีเคสที่ต้องปรึกษาต่อในวันนี้'):filter==='past'?t('No past consultations today','ยังไม่มีเคสที่ผ่านมาในวันนี้'):filter==='waiting'?t('No patients waiting','ไม่มีผู้ป่วยรอตรวจ'):filter==='booked'?t('No upcoming appointments','ไม่มีนัดหมายที่ยังไม่ถึงเวลา'):filter==='done'?t('No completed consultations today','ยังไม่มีเคสปรึกษาเสร็จในวันนี้'):t('No consultations today','ไม่มีรายการปรึกษาวันนี้');list.append(empty);}
   }
   agenda.addEventListener('click',e=>{const b=e.target.closest('[data-agenda-filter]');if(b){filter=b.dataset.agendaFilter;renderAgenda();}});
   $('[data-agenda-queue]',agenda).addEventListener('click',()=>window.go('queue'));
