@@ -62,7 +62,7 @@
 .role-doctor .badge[data-duty-status="waiting"],.role-doctor .badge[data-duty-status="callback"]{background:#fff3cf;color:#75530a;}
 .role-doctor .badge[data-duty-status="booked"]{background:#e6edff;color:#28569e;}
 .role-doctor .badge[data-duty-status="accepted"]{background:#e6f4f6;color:#17636a;}
-.role-doctor .badge[data-duty-status="in-consult"]{background:#eee7fa;color:#634395;}
+.role-doctor .badge[data-duty-status="in-consult"]{background:#deedff;color:#194e98;}
 .role-doctor .badge[data-duty-status="completed"]{background:#e1f3e8;color:#216745;}
 .role-doctor .badge[data-duty-status="overdue"],.role-doctor .badge[data-duty-status="no-show"]{background:#fce7df;color:#a33b1e;}
 .role-doctor .badge[data-duty-status="cancelled"],.role-doctor .badge[data-duty-status="reassigned"]{background:#edf0f4;color:#586272;}
@@ -73,10 +73,10 @@
 .role-doctor .badge[data-duty-status]{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1.35;}
 .role-doctor .badge[data-duty-status] svg{flex:0 0 13px;display:block;}
 .role-doctor .badge[data-duty-status] span{min-width:0;overflow-wrap:anywhere;}
-.role-doctor .oncall[data-service-status="occupied"]{background:#eee7fa;color:#634395;}
-.role-doctor .oncall[data-service-status="occupied"] .oncall__dot,.doctor-duty[data-state="occupied"] .doctor-duty__dot{background:#7955aa;}
+.role-doctor .oncall[data-service-status="occupied"]{background:#deedff;color:#194e98;}
+.role-doctor .oncall[data-service-status="occupied"] .oncall__dot,.doctor-duty[data-state="occupied"] .doctor-duty__dot{background:#2270ca;}
 
-/* Neutral summary cards. Status colour is confined to the icon. */
+/* Summary layout and interaction states. */
 .doctor-duty-metric[data-metric=waiting] {--tone:#916117}
 .doctor-duty-metric[data-metric=booked] {--tone:var(--color-accent)}
 .doctor-duty-metric[data-metric=done] {--tone:var(--color-success)}
@@ -137,4 +137,49 @@
   .doctor-duty-agenda-list .doctor-case-row {grid-template-columns:54px minmax(0,1fr) 18px}
   .doctor-duty-agenda-list .doctor-case-row .badge {grid-column:2;justify-self:start;max-width:none}
   .doctor-duty-agenda-list .doctor-case-row::after {grid-column:3;grid-row:1/3}
+}
+
+/* Shared clinical states. Presence icons are independent of the translated label. */
+.role-doctor{--live-ink:#194e98;--live-tint:#deedff;--fail-ink:#a32939;--fail-tint:#ffe7ea}
+.role-doctor .doctor-duty-metric[data-metric=waiting]{--tone:#795108;--fill:#fff3cd}
+.role-doctor .doctor-duty-metric[data-metric=booked]{--tone:#1e5196;--fill:#e4efff}
+.role-doctor .doctor-duty-metric[data-metric=done]{--tone:#14644c;--fill:#dcf4e9}
+.role-doctor .doctor-duty-metrics .doctor-duty-metric{background:var(--fill);color:var(--tone);box-shadow:none}
+.role-doctor .doctor-duty-metrics .doctor-duty-metric>*{color:inherit}
+.role-doctor .doctor-duty-metrics .doctor-duty-metric:hover{filter:brightness(.973)}
+.role-doctor .doctor-duty-metrics .doctor-duty-metric[aria-pressed=true]{box-shadow:inset 0 -4px var(--tone)}
+.role-doctor .doctor-duty[data-state=occupied]{background:#d7e7ff;color:#153f78;border:0;box-shadow:none}
+.role-doctor .doctor-duty[data-state=occupied] :is(.doctor-duty__eyebrow,.doctor-duty__title,.hint){color:inherit}
+.role-doctor .doctor-duty[data-state=occupied] .btn--primary{background:#b8d4ff;color:#153d7c}
+.role-doctor .doctor-duty[data-state=occupied] .btn--primary:hover{background:#aacbfc}
+.role-doctor .doctor-duty[data-state=occupied] .btn--danger{background:#ffe9ec;color:#9c2834}
+.role-doctor :is(.oncall[data-service-status=occupied],.badge[data-duty-status=in-consult],.badge[data-presence=occupied],.badge[data-tone=live]){background:var(--live-tint);color:var(--live-ink)}
+.role-doctor :is(.badge[data-duty-status=cancelled],.badge[data-duty-status=no-show],.badge[data-duty-status=overdue],.badge[data-duty-status=unsuccessful],#doctors [data-df-status=occupied]:not([data-self-doctor]) .badge,[data-presence=break],.oncall[data-service-status=break]){background:var(--fail-tint);color:var(--fail-ink)}
+.role-doctor #doctors .badge{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:5px 10px;line-height:1.5}
+.role-doctor #doctors .badge .dot,.role-doctor .badge[data-duty-status=in-consult] svg{display:none}
+@keyframes liveConsult{0%,100%{opacity:1}50%{opacity:.4}}
+.role-doctor .cms :is(.oncall[data-service-status=occupied] .oncall__dot,.doctor-duty[data-state=occupied] .doctor-duty__dot){background:#2270ca}
+.role-doctor .cms .oncall[data-service-status=occupied] .oncall__dot,.role-doctor .doctor-duty[data-state=occupied] .doctor-duty__dot,.role-doctor .badge:is([data-presence=occupied],[data-duty-status=in-consult],[data-tone=live])::before{content:"";display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:#1b68c9;animation:liveConsult 1.65s ease-in-out infinite}
+.role-doctor #doctors [data-df-status=available],.role-doctor :is([data-state=available],[data-service-status=available]){--presence-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M7 12l3 3 7-7'/%3E%3C/svg%3E")}
+.role-doctor #doctors [data-df-status=occupied],.role-doctor :is([data-state=break],[data-service-status=break]){--presence-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M7 12h10'/%3E%3C/svg%3E")}
+.role-doctor #doctors [data-df-status=offline],.role-doctor :is([data-state=offline],[data-service-status=offline]){--presence-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round'%3E%3Cpath d='M12 3v9M6 6a9 9 0 1 0 12 0'/%3E%3C/svg%3E")}
+.role-doctor #doctors [data-df-status] .badge:not([data-presence=occupied])::before,.role-doctor .oncall[data-service-status]:not([data-service-status=occupied]) .oncall__dot,.role-doctor .doctor-duty:not([data-state=occupied]) .doctor-duty__dot{content:"";display:inline-block;flex:none;width:15px;height:15px;border-radius:0;background:currentColor;mask:var(--presence-icon) center/contain no-repeat}
+.role-doctor .doctor-duty-agenda-panel .btn[data-agenda-queue]{background:none;color:var(--live-ink);font-size:13px;min-height:36px;padding:4px 0 4px 10px;box-shadow:none}
+.role-doctor .doctor-duty-agenda-panel [data-agenda-queue]::before{display:none}
+.role-doctor .doctor-duty-agenda-panel [data-agenda-queue]:hover{text-decoration:underline}
+.role-doctor .doctor-duty-agenda-panel .panel__head{align-items:center;padding-bottom:8px}
+.role-doctor .doctor-case-row__patient .agenda-ref{font-size:11px;letter-spacing:.02em;color:#5f6e84;font-weight:500;display:inline-block;margin-inline-start:9px}
+.role-doctor .doctor-duty-agenda-list .doctor-case-row__patient b{display:inline}
+.role-doctor .doctor-duty-agenda-list .doctor-case-row__patient small{display:block;line-height:1.65}
+@media(prefers-reduced-motion:reduce){.role-doctor .cms .oncall .oncall__dot,.doctor-duty .doctor-duty__dot,.role-doctor .badge::before{animation:none!important}}
+@media(min-width:761px) and (max-width:1120px){.role-doctor .doctor-duty__main{gap:14px}.role-doctor .doctor-duty__actions{gap:6px}.role-doctor .doctor-duty__actions .btn{padding-inline:12px;font-size:13px}.role-doctor #doctors .table :is(td,th){padding-inline:8px}.role-doctor #doctors .table .btn{padding:7px 9px}}
+@media(max-width:600px){.role-doctor .doctor-duty-agenda-panel .btn[data-agenda-filter]{font-size:12px;padding-inline:6px}.role-doctor .doctor-duty-agenda{flex-wrap:wrap}.role-doctor .doctor-case-row__patient .agenda-ref{margin-inline-start:5px}}
+.role-doctor .doctor-duty-agenda-list .doctor-case-row__patient{display:block}
+.role-doctor .agenda-next{display:block;font-size:11px;color:var(--live-ink)}
+.role-doctor .doctor-duty-agenda-panel .panel__head{margin-bottom:12px}
+@media(max-width:760px){
+ .role-doctor .doctor-case-row__patient .agenda-ref{display:block;margin:0}
+ .role-doctor #doctors .table{width:100%;min-width:0}
+ .role-doctor #doctors .table :is(td,th){padding-inline:7px}
+ .role-doctor #doctors .table .avatar{display:none}
 }

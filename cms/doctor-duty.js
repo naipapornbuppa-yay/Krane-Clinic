@@ -27,7 +27,7 @@
   const dayKey=date=>{const p=dayParts(date);return p.year+'-'+p.month+'-'+p.day;};
   const numericTime=x=>{const t=/^(\d{2}):(\d{2})$/.exec(x||'');return t?Number(t[1])*60+Number(t[2]):NaN;};
   const parseDate=x=>{const t=Date.parse(x||'');return Number.isFinite(t)?new Date(t):null;};
-  const finished=c=>['completed','cancelled','no-show','reassigned'].includes(c.status);
+  const finished=c=>['completed','cancelled','no-show','reassigned','unsuccessful'].includes(c.status);
   function shiftInfo(schedule,date=new Date()){
     const p=dayParts(date), key=dayKey(date), day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday);
     const hours=schedule?.overrides&&Object.prototype.hasOwnProperty.call(schedule.overrides,key)?schedule.overrides[key]:schedule?.weekly?.[day];
@@ -44,7 +44,7 @@
       if(finished(c))return !!updated&&dayKey(updated)===today;
       return ['waiting','callback',undefined].includes(c.status);
     });
-    const sortTime=c=>{const d=parseDate(c.appointmentAt||c.updatedAt||c.at);return c.status==='in-consult'?-2:!c.appointmentAt&&!finished(c)?-1:d?d.getTime():Number.MAX_SAFE_INTEGER;};
+    const sortTime=c=>{const d=parseDate(c.appointmentAt||c.updatedAt||c.at);return c.status==='in-consult'?-3e13:c.status==='accepted'?-2e13:!c.appointmentAt&&!finished(c)?-1e13+(Date.parse(c.at)||0):d?d.getTime():Number.MAX_SAFE_INTEGER;};
     return relevant.sort((a,b)=>sortTime(a)-sortTime(b)||String(a.id).localeCompare(String(b.id)));
   }
   function isElapsed(c,now=new Date()){const at=parseDate(c.appointmentAt);return c.status==='booked'&&!!at&&at.getTime()<now.getTime();}
@@ -85,7 +85,7 @@
     const s=duty.snapshot(), pill=$('[data-status-pill]'), pillText=$('[data-status-pill-text]');
     if(pill){pill.classList.toggle('is-off',s.state==='offline');pill.classList.toggle('oncall--busy',['break','occupied'].includes(s.state));pill.dataset.serviceStatus=s.state;}
     if(pillText)pillText.textContent=statusLabel(s.state);
-    const self=$('[data-self-status]');if(self){self.textContent=statusLabel(s.state);self.className='badge '+(s.state==='available'?'badge--done':s.state==='offline'?'badge--mute':'badge--warn');const row=self.closest('tr');if(row)row.dataset.dfStatus=s.state==='available'?'available':s.state==='offline'?'offline':'occupied';}
+    const self=$('[data-self-status]');if(self){self.dataset.presence=s.state;self.textContent=statusLabel(s.state);self.className='badge '+(s.state==='available'?'badge--done':s.state==='offline'?'badge--mute':'badge--warn');const row=self.closest('tr');if(row)row.dataset.dfStatus=s.state==='available'?'available':s.state==='offline'?'offline':'occupied';}
     const notice=$('[data-occupied-note]');if(notice)notice.hidden=true;
   }
   function render(){
@@ -182,12 +182,12 @@
     if(duty.snapshot().active){try{if(api().current().id===duty.snapshot().active.id&&api().current().status==='completed')duty.finish();}catch{}}
   }
   const detail=document.createElement('dialog');detail.className='doctor-duty-offer doctor-duty-detail';detail.setAttribute('aria-labelledby','duty-detail-title');
-  detail.innerHTML='<div class="doctor-duty__eyebrow" data-duty-detail-kicker></div><h2 id="duty-detail-title"></h2><dl><div><dt data-duty-detail-time-label></dt><dd data-duty-detail-time></dd></div><div><dt data-duty-detail-info-label></dt><dd data-duty-detail-info></dd></div><div><dt data-duty-detail-status-label></dt><dd data-duty-detail-status></dd></div></dl><button class="btn btn--primary" type="button" data-duty-close-detail></button>';document.body.append(detail);
+  detail.innerHTML='<div class="doctor-duty__eyebrow" data-duty-detail-kicker></div><h2 id="duty-detail-title"></h2><dl><div><dt data-duty-detail-time-label></dt><dd data-duty-detail-time></dd></div><div><dt data-duty-detail-info-label></dt><dd data-duty-detail-info></dd></div><div><dt data-agenda-kind-label></dt><dd data-agenda-kind></dd></div><div><dt data-agenda-channel-label></dt><dd data-agenda-channel></dd></div><div><dt data-duty-detail-status-label></dt><dd data-duty-detail-status></dd></div></dl><button class="btn btn--primary" type="button" data-duty-close-detail></button>';document.body.append(detail);
   $('[data-duty-close-detail]',detail).addEventListener('click',()=>detail.close());
   // Use current browser-local cases rather than the legacy hidden fixture cards.
   // The agenda is read-only; the existing queue retains all clinical actions.
   const agenda=document.createElement('section');agenda.className='panel doctor-duty-agenda-panel';
-  agenda.innerHTML='<div class="panel__head"><div><h2 class="panel__title" data-agenda-title></h2><div class="hint" data-agenda-hint></div></div><button class="btn btn--ghost btn--sm" data-agenda-queue type="button"></button></div><div class="doctor-duty-agenda" role="group"><button class="btn btn--ghost btn--sm" data-agenda-filter="all" type="button"></button><button class="btn btn--ghost btn--sm" data-agenda-filter="upcoming" type="button"></button><button class="btn btn--ghost btn--sm" data-agenda-filter="past" type="button"></button></div><div class="doctor-duty-agenda-list" data-agenda-list></div>';
+  agenda.innerHTML='<div class="panel__head"><div><h2 class="panel__title" data-agenda-title></h2></div><button class="btn btn--ghost btn--sm" data-agenda-queue type="button"></button></div><div class="doctor-duty-agenda" role="group"><button class="btn btn--ghost btn--sm" data-agenda-filter="all" type="button"></button><button class="btn btn--ghost btn--sm" data-agenda-filter="upcoming" type="button"></button><button class="btn btn--ghost btn--sm" data-agenda-filter="past" type="button"></button></div><div class="doctor-duty-agenda-list" data-agenda-list></div>';
   panel.insertAdjacentElement('afterend',agenda);
   const summary=document.createElement('section');summary.className='doctor-duty-metrics';summary.setAttribute('aria-label',t('Today','วันนี้'));
   summary.innerHTML='<button type="button" class="panel doctor-duty-metric" data-metric="waiting"><span data-metric-amount></span><span data-metric-label></span><small data-metric-note></small></button><button type="button" class="panel doctor-duty-metric" data-metric="booked"><span data-metric-amount></span><span data-metric-label></span><small data-metric-note></small></button><button type="button" class="panel doctor-duty-metric" data-metric="done"><span data-metric-amount></span><span data-metric-label></span><small data-metric-note></small></button>';
@@ -195,7 +195,7 @@
   summary.addEventListener('click',e=>{const b=e.target.closest('[data-metric]');if(!b)return;filter=b.dataset.metric;agendaSignature='';renderAgenda();agenda.scrollIntoView({block:'nearest',behavior:'smooth'});});
 
   const categoryLabel=key=>({'hair-skin':t('Hair & skin','ผมและผิว'),hair:t('Hair loss','ผมร่วง'),'hair-loss':t('Hair loss','ผมร่วง'),'sexual-health':t('Sexual health','สุขภาพเพศชาย'),sexual:t('Sexual health','สุขภาพเพศชาย'),skin:t('Skin','ผิวหนัง'),hormone:t('Hormone','ฮอร์โมน'),sleep:t('Sleep','การนอนหลับ'),weight:t('Weight management','ควบคุมน้ำหนัก'),ed:t('Sexual health','สุขภาพเพศชาย'),general:t('General consultation','ปรึกษาสุขภาพทั่วไป')})[key]||t('Consultation','การปรึกษา');
-  const statusText=key=>({waiting:t('Waiting','รอตรวจ'),accepted:t('Accepted','รับเคสแล้ว'),booked:t('Booked','นัดหมายแล้ว'),callback:t('Callback','รอติดต่อกลับ'),'in-consult':t('In consultation','กำลังปรึกษา'),completed:t('Completed','เสร็จสิ้น'),cancelled:t('Cancelled','ยกเลิก'),'no-show':t('No-show','ไม่ได้เข้าพบ'),reassigned:t('Reassigned','ส่งต่อ')})[key]||key||t('Waiting','รอตรวจ');
+  const statusText=key=>({waiting:t('Waiting','รอตรวจ'),accepted:t('Accepted','รับเคสแล้ว'),booked:t('Booked','นัดหมายแล้ว'),callback:t('Callback','รอติดต่อกลับ'),'in-consult':t('In consultation','กำลังปรึกษา'),completed:t('Completed','เสร็จสิ้น'),cancelled:t('Cancelled','ยกเลิก'),'no-show':t('No-show','ไม่ได้เข้าพบ'),unsuccessful:t('Unsuccessful','ไม่สำเร็จ'),reassigned:t('Reassigned','ส่งต่อ')})[key]||key||t('Waiting','รอตรวจ');
   const caseTime=c=>c.appointmentAt?new Date(c.appointmentAt).toLocaleTimeString(th()?'th-TH':'en-GB',{timeZone:CLINIC_TZ,hour:'2-digit',minute:'2-digit'}):c.status==='in-consult'?t('Now','ตอนนี้'):finished(c)?(parseDate(c.updatedAt||c.at)?.toLocaleTimeString(th()?'th-TH':'en-GB',{timeZone:CLINIC_TZ,hour:'2-digit',minute:'2-digit'})||t('Earlier','ก่อนหน้า')):t('Queue','รอคิว');
   const isPast=c=>priorCase(c,clinicTime());
   const caseStatus=c=>isElapsed(c,clinicTime())?t('Appointment overdue','เลยเวลานัด'):statusText(c.status);
@@ -235,11 +235,25 @@
     }
   });
   let filter=fullCases?'all':'upcoming', agendaSignature='';
+  const scheduleInfo=c=>{
+    const follow=String(c.consultationType)==='2'||c.parentEncounterId||c.followUp===true||c.requestId;
+    const program=({'hair-skin':'re:hair',hair:'re:hair','hair-loss':'re:hair',weight:'re:body','sexual-health':'re:flow',ed:'re:flow'})[c.category]||categoryLabel(c.category);
+    const booking=String(c.bookingType)==='2'||c.appointmentAt?t('Scheduled','นัดล่วงหน้า'):t('Instant','นัดทันที');
+    const kind=follow?t('Follow-up','ติดตามผล'):t('New case','เคสใหม่');
+    const reason=window.KranePortalCatalog?.fields['Consultation Failure Reason'].find(v=>v.key===c.failureCode);
+    const channel=c.consultationChannel||t('Video & chat','วิดีโอและแชต');
+    return {program,booking,kind,channel,reason:reason?(th()?reason.th:reason.en):''};
+  };
   function showDetail(c){
+    const info=scheduleInfo(c);
+    put('[data-agenda-kind-label]',t('Consultation','การปรึกษา'),detail);
+    put('[data-agenda-kind]',info.kind+' · '+info.booking,detail);
+    put('[data-agenda-channel-label]',t('Channel','ช่องทาง'),detail);
+    put('[data-agenda-channel]',info.channel,detail);
     put('[data-duty-detail-kicker]',t('Patient summary · read only','ข้อมูลผู้ป่วย · ดูอย่างเดียว'),detail);put('#duty-detail-title',screenName(c),detail);
     put('[data-duty-detail-time-label]',t('Time','เวลา'),detail);put('[data-duty-detail-time]',caseTime(c),detail);
-    put('[data-duty-detail-info-label]',t('Program / case','โปรแกรม / เคส'),detail);put('[data-duty-detail-info]',categoryLabel(c.category)+' · '+c.id,detail);
-    put('[data-duty-detail-status-label]',t('Status','สถานะ'),detail);put('[data-duty-detail-status]',caseStatus(c),detail);put('[data-duty-close-detail]',t('Close','ปิด'),detail);detail.showModal();
+    put('[data-duty-detail-info-label]',t('Program / case','โปรแกรม / เคส'),detail);put('[data-duty-detail-info]',info.program+' · '+c.id,detail);
+    put('[data-duty-detail-status-label]',t('Status','สถานะ'),detail);put('[data-duty-detail-status]',[caseStatus(c),info.reason].filter(Boolean).join(' · '),detail);put('[data-duty-close-detail]',t('Close','ปิด'),detail);detail.showModal();
   }
   function renderAgenda(){
     let cases=[];try{cases=api().cases().filter(c=>(c.doctorId||'DR-01')===api().doctorId());}catch{}
@@ -250,17 +264,25 @@
       agendaSearch.placeholder=t('Search patients or case ID','ค้นหาผู้ป่วยหรือเลขเคส');
       agendaSearch.setAttribute('aria-label',agendaSearch.placeholder);
     }
-    put('[data-agenda-title]',t('Today’s agenda','งานวันนี้'),agenda);put('[data-agenda-hint]',t('Select a case to view details.','เลือกเคสเพื่อดูรายละเอียด'),agenda);put('[data-agenda-queue]',t('View all consultations','ดูการปรึกษาทั้งหมด'),agenda);
+    put('[data-agenda-title]',t('Today’s agenda','งานวันนี้'),agenda);put('[data-agenda-queue]',t('View all','ดูทั้งหมด'),agenda);
     const counts={waiting:cases.filter(c=>['waiting','callback','accepted'].includes(c.status||'waiting')).length,booked:cases.filter(c=>c.status==='booked'&&!isElapsed(c,clinicTime())).length,done:cases.filter(c=>c.status==='completed').length};
     const labels={waiting:[t('Waiting','รอตรวจ'),t('Ready for review','พร้อมให้คำปรึกษา')],booked:[t('Appointments','นัดหมายวันนี้'),t('Upcoming appointments','นัดที่ยังไม่ถึงเวลา')],done:[t('Completed','ปรึกษาเสร็จแล้ว'),t('Completed today','ภายในวันนี้')]};
     Object.keys(counts).forEach(k=>{const card=$('[data-metric="'+k+'"]',summary);put('[data-metric-amount]',String(counts[k]),card);put('[data-metric-label]',labels[k][0],card);put('[data-metric-note]',labels[k][1],card);});
 
     const tabLabels={all:t('All','ทั้งหมด'),upcoming:t('Upcoming','กำลังจะมาถึง'),past:t('Past','ที่ผ่านมา')};
     const matches=(c,key)=>key==='all'||(key==='waiting'?['waiting','callback','accepted'].includes(c.status||'waiting'):key==='booked'?c.status==='booked'&&!isElapsed(c,clinicTime()):key==='done'?c.status==='completed':(key==='past')===isPast(c));
-    $$('[data-agenda-filter]',agenda).forEach(b=>{let key=b.dataset.agendaFilter;b.textContent=tabLabels[key]+' '+cases.filter(c=>matches(c,key)).length;b.setAttribute('aria-pressed',String(key===filter));});
+    $$('[data-agenda-filter]',agenda).forEach(b=>{let key=b.dataset.agendaFilter;b.textContent=tabLabels[key]+' ('+cases.filter(c=>matches(c,key)).length+')';b.setAttribute('aria-pressed',String(key===filter));});
     $$('[data-metric]',summary).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.metric===filter)));
     const list=$('[data-agenda-list]',agenda);list.replaceChildren();
-    cases.filter(c=>matches(c,filter)&&[c.name,c.id,c.patientId].join(' ').toLowerCase().includes(term)).forEach(c=>{const row=document.createElement('button');row.type='button';row.className='doctor-case-row';row.innerHTML='<span class="doctor-case-row__time"></span><span class="avatar"></span><span class="doctor-case-row__patient"><b></b><small></small></span><span class="badge"></span>';row.querySelector('.doctor-case-row__time').textContent=caseTime(c);row.querySelector('.avatar').textContent=(c.name||'?')[0];row.querySelector('b').textContent=screenName(c);row.querySelector('small').textContent=categoryLabel(c.category)+' · '+(c.appointmentAt?t('Follow-up / appointment','นัดหมาย'):t('First consultation','ครั้งแรก'));const badge=row.querySelector('.badge');paintBadge(badge,c);row.addEventListener('click',()=>showDetail(c));list.append(row);});
+    cases.filter(c=>matches(c,filter)&&[c.name,c.id,c.patientId,...Object.values(scheduleInfo(c))].join(' ').toLowerCase().includes(term)).forEach(c=>{const row=document.createElement('button');row.type='button';row.className='doctor-case-row';row.innerHTML='<span class="doctor-case-row__time"></span><span class="avatar"></span><span class="doctor-case-row__patient"><b></b><small></small></span><span class="badge"></span>';row.querySelector('.doctor-case-row__time').textContent=caseTime(c);row.querySelector('.avatar').textContent=(c.name||'?')[0];row.querySelector('b').textContent=screenName(c);
+      const info=scheduleInfo(c);
+      if(c.status==='accepted'){
+       const next=document.createElement('small');next.className='agenda-next';next.textContent=t('Next','คิวถัดไป');row.querySelector('.doctor-case-row__time').append(next);
+      }
+      const ref=document.createElement('span');ref.className='agenda-ref';ref.textContent=c.id;
+      row.querySelector('b').after(ref);
+      row.querySelector('small').textContent=[info.program,info.kind,info.booking,info.channel,info.reason].filter(Boolean).join(' · ');
+      const badge=row.querySelector('.badge');paintBadge(badge,c);row.addEventListener('click',()=>showDetail(c));list.append(row);});
     if(!list.children.length){const empty=document.createElement('p');empty.className='hint';empty.textContent=term?t('No matching cases','ไม่พบเคสที่ตรงกับคำค้น'):filter==='upcoming'?t('No upcoming consultations today','ไม่มีเคสที่ต้องปรึกษาต่อในวันนี้'):filter==='past'?t('No past consultations today','ยังไม่มีเคสที่ผ่านมาในวันนี้'):filter==='waiting'?t('No patients waiting','ไม่มีผู้ป่วยรอตรวจ'):filter==='booked'?t('No upcoming appointments','ไม่มีนัดหมายที่ยังไม่ถึงเวลา'):filter==='done'?t('No completed consultations today','ยังไม่มีเคสปรึกษาเสร็จในวันนี้'):t('No consultations today','ไม่มีรายการปรึกษาวันนี้');list.append(empty);}
   }
   agenda.addEventListener('click',e=>{const b=e.target.closest('[data-agenda-filter]');if(b){filter=b.dataset.agendaFilter;renderAgenda();}});

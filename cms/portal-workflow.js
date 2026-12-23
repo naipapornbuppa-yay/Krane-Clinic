@@ -31,7 +31,9 @@
   ];
   for(const [id,patientId,name,category,status,offset,updated] of entries){
    const appointmentAt=offset===null?null:at(offset);
-   const c={id,patientId,name,category,status,doctorId:'DR-01',appointmentAt,at:at(updated-10),updatedAt:at(updated),revision:1,consent:true,channel:'Video consultation',answers:[]};
+   const c={id,patientId,name,category,status,doctorId:'DR-01',appointmentAt,
+    consultationType:['CONS-PV-05','CONS-PV-08'].includes(id)?'2':'1',
+    failureCode:status==='no-show'?'8.1':status==='cancelled'?'8.3':undefined,at:at(updated-10),updatedAt:at(updated),revision:1,consent:true,channel:'Video consultation',answers:[]};
    s.cases[id]=c;
    if(appointmentAt){const aptId='APT-'+id;s.appointments[aptId]={id:aptId,encounterId:id,patientId,doctorId:'DR-01',at:appointmentAt,status:status==='booked'?'booked':status};}
   }

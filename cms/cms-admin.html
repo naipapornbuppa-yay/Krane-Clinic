@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="design-tokens.css?v=20261223-flat1">
 <link rel="stylesheet" href="cms.css?v=20261223-flat1">
 <link rel="stylesheet" href="staff-actions.css?v=20261223-flat1">
-<link rel="stylesheet" href="portal.css?v=20261223-r1">
+<link rel="stylesheet" href="portal.css?v=20261223-r3">
 <script src="portal-catalog.js?v=20261223-r1"></script>
 <link rel="stylesheet" href="custom-select.css?v=20260721b">
 <script src="../krane-golden-fixture.js?v=20261011-final-brand-v274"></script>
@@ -179,7 +179,7 @@
           <div class="grid-2">
             <div class="field"><label for="admin-user-name">Name</label><input class="input" id="admin-user-name" data-user-name-input autocomplete="name"></div>
             <div class="field"><label for="admin-user-contact">Email or phone</label><input class="input" id="admin-user-contact" data-user-contact-input autocomplete="email"></div>
-            <div class="field"><label for="admin-user-role">Role</label><select class="select" id="admin-user-role" data-user-role-input><option value="Doctor">Doctor</option><option value="Admin">Admin</option><option value="Super Admin">Super Admin</option><option value="Super Doctor">Super Doctor</option><option value="Accountant">Accountant</option><option value="Management">Management</option><option value="Content Editor">Content Editor</option><option value="Promotion Manager">Promotion Manager</option><option value="Partner operator">Partner operator</option><option value="Patient">Patient</option></select></div>
+            <div class="field"><label for="admin-user-role">Role</label><select class="select" id="admin-user-role" data-user-role-input><option value="Doctor">Doctor</option><option value="Doctor + Admin">Doctor + Admin</option><option value="Doctor + Super Doctor">Doctor + Super Doctor</option><option value="Admin">Admin</option><option value="Super Admin">Super Admin</option><option value="Super Doctor">Super Doctor</option><option value="Accountant">Accountant</option><option value="Management">Management</option><option value="Content Editor">Content Editor</option><option value="Promotion Manager">Promotion Manager</option><option value="Partner operator">Partner operator</option><option value="Patient">Patient</option></select></div>
             <div class="field"><label for="admin-user-service">Specialty or service</label><input class="input" id="admin-user-service" data-user-service-input placeholder="For example Dermatology or Ari branch"></div>
           </div>
           <div class="label">Permissions</div>
@@ -651,6 +651,8 @@
   let editingUserButton = null;
   const USER_ROLE_UI = {
     ...Object.fromEntries(Object.keys(KranePortalCatalog.roles).map(role=>[role,{status:role.includes('Doctor')?'doctors':'admins',badge:'badge--ok'}])),
+    'Doctor + Admin': {status:'doctors',badge:'badge--ok'},
+    'Doctor + Super Doctor': {status:'doctors',badge:'badge--ok'},
     Doctor: {status:'doctors',badge:'badge--ok'},
     Admin: {status:'admins',badge:'badge--warn'},
     'Partner operator': {status:'partners',badge:'badge--go'},
@@ -659,6 +661,8 @@
   // Prototype role presets only. Authorization must be enforced by the server.
   const presets = {
     ...Object.fromEntries(Object.entries(KranePortalCatalog.roles).map(([name,role])=>[name,role.permissions])),
+    'Doctor + Admin': [...KranePortalCatalog.roles.Doctor.permissions,...KranePortalCatalog.roles.Admin.permissions],
+    'Doctor + Super Doctor': [...new Set([...KranePortalCatalog.roles.Doctor.permissions,...KranePortalCatalog.roles['Super Doctor'].permissions])],
     'Partner operator': ['assigned-cases'],
     Patient: []
   };
@@ -742,6 +746,15 @@
     }
     syncUserRow(button.closest('tr'),button,values);
     button.dataset.recordKey=key;
+    const cell=button.parentElement;
+    cell.querySelector('[data-open-as]')?.remove();
+    if(values.active&&values.role.includes(' + ')){
+      const anchor=document.createElement('a');
+      anchor.dataset.openAs='';anchor.className='btn btn--sm btn--secondary';
+      anchor.textContent=document.documentElement.lang==='th'?'เปิดเมนู':'Open menu';
+      anchor.href='cms-doctor.html?staff='+encodeURIComponent(values.staffId)+'&cases=full#dashboard';
+      if(values.staffId)cell.append(anchor);
+    }
   }
   function readAccounts(){
     const records=JSON.parse(localStorage.getItem(roleKey)||'[]');
@@ -774,6 +787,7 @@
     const key = editingUserButton?.dataset.recordKey || editingUserButton?.dataset.userContact || crypto.randomUUID();
     try{
       const accounts=readAccounts();
+      values.staffId=accounts.get(key)?.staffId||crypto.randomUUID();
       accounts.set(key,values);
       localStorage.setItem(roleKey,JSON.stringify([...accounts]));
     }catch{
@@ -823,5 +837,5 @@
 <script src="article-editor.js?v=20261025-content-save"></script>
 <script src="admin-settings.js?v=20261223-r1"></script>
 <script src="portal-orders.js?v=20261223-r1"></script>
-<script src="portal.js?v=20261223-r2"></script>
+<script src="portal.js?v=20261223-r3"></script>
 </body></html>

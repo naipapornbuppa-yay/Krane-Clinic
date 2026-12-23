@@ -24,7 +24,15 @@ const titles={
 };
 const staff=Object.keys(roles).filter(k=>k.includes('Doctor')===doctor);
 let role=staff.includes(params.get('role'))?params.get('role'):doctor?(location.hash==='#quality'?'Super Doctor':'Doctor'):'Super Admin';
-const allowed=page=>role==='Doctor'?page!=='quality':roles[role].pages.includes(page);
+const savedId=params.get('staff');
+const account=savedId&&read('krane.review.roles.v1',[]).map(r=>r[1]).find(v=>v.staffId===savedId&&v.active);
+const assigned=savedId?(account?.role.split(' + ')||[]):params.get('account')==='doctor-admin'?['Doctor','Admin']:params.get('account')==='doctor-review'?['Doctor','Super Doctor']:[role];
+if(!assigned.includes(role))role=assigned.find(k=>staff.includes(k));
+if(!role){
+ document.querySelector('.cms').replaceChildren(document.createTextNode(T('บัญชีนี้ไม่มีสิทธิ์เข้าหน้านี้','This account cannot view this page.')));
+ return;
+}
+const allowed=page=>assigned.some(k=>k==='Doctor'?doctor&&page!=='quality':staff.includes(k)&&roles[k].pages.includes(page));
 const home=()=>roles[role].pages[0];
 const route=page=>allowed(page)?page:home();
 const state=()=>read(opsKey,{tickets:[],privacy:[],finance:[],events:[],partners:[],servers:[],pages:[],reviews:[]});
@@ -45,7 +53,10 @@ function notify(s,c,text){
 }
 const node=(tag,cls='',...kids)=>{const n=document.createElement(tag);n.className=cls;n.append(...kids.filter(k=>k!==undefined&&k!==null));return n;};
 const small=t=>node('span','hint',t), text=t=>node('p','',t), strong=t=>node('strong','',t);
-const badge=t=>node('span','badge badge--ok',t);
+const badge=t=>{
+ const tone=/^unsuccessful|rejected|mismatch|ไม่สำเร็จ|ปรึกษาไม่สำเร็จ|ยกเลิก|ไม่อนุมัติ/i.test(t)?'error':/in consultation|กำลังปรึกษา/i.test(t)?'live':/pending|รอ|open/i.test(t)?'wait':'normal';
+ const el=node('span','badge badge--ok',t);el.dataset.tone=tone;return el;
+};
 const line=(...x)=>node('div','portal-line',...x), row=(...x)=>node('div','portal-row',...x);
 const panel=(title,...x)=>node('section','panel portal-panel',node('h2','panel__title',title),...x);
 const empty=()=>small(T('ยังไม่มีรายการ','No records yet'));
@@ -390,12 +401,75 @@ function setupQuestions(){
 
 const handlers={service:support,logistics,privacy,finance,reports,approvals,governance,quality};
 const notice=node('div','portal-notice');notice.hidden=true;notice.dataset.portalAlert='';notice.setAttribute('role','status');document.body.append(notice);
-const rail=$('.cms-rail'),picker=select(T('ดูตัวอย่างตามบทบาท','Preview role'),staff,role);
+
+const rail=$('.cms-rail'),brand=rail.querySelector('.cms-rail__brand');
+const roleNames={Doctor:['แพทย์','Doctor'],Admin:['แอดมิน','Admin'],'Super Doctor':['แพทย์ผู้ทบทวน','Super Doctor'],'Super Admin':['ผู้ดูแลระบบ','Super Admin']};
+const roleName=k=>roleNames[k]?T(...roleNames[k]):k;
+const picker=select(T('บทบาท','Role'),assigned.map(k=>[k,roleName(k)]),role);
 picker.classList.add('portal-picker');picker.input.dataset.staffRole='';
-rail.querySelector('.cms-rail__brand').after(picker);
-picker.input.onchange=()=>{
- const url=new URL(location.href);url.searchParams.set('role',picker.get());url.hash=roles[picker.get()].pages[0];location.assign(url.href);
+picker.hidden=assigned.length===1;brand.after(picker);
+function destination(other,key){
+ const url=new URL(other.includes('Doctor')?'cms-doctor.html':'cms-admin.html',location.href);
+ url.search=location.search;
+ url.searchParams.set('role',other);
+ url.hash=key;
+ return url.href;
+}
+picker.input.onchange=()=>location.assign(destination(picker.get(),roles[picker.get()].pages[0]));
+const descriptors={
+ dashboard:['หน้าหลัก','Dashboard','M3 10l9-7 9 7v11H3zM9 21v-8h6v8'],
+ queue:['ผู้เข้ารับการปรึกษา','Consultations','M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8M17 4q6 4 0 7M18 15q4 1 4 6'],
+ doctors:['แพทย์','Doctors','M6 3v7a6 6 0 0 0 12 0V3M4 3h4m8 0h4M12 16q1 7 8 3'],
+ followups:['ติดตามผล','Follow-ups','M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5m4 0v5l3 2'],
+ availability:['ตั้งเวลาทำงาน','Working hours','M12 2a10 10 0 1 0 .01 0M12 6v6l4 2'],
+ schedule:['ตารางตรวจ','Schedule',titles.service[2]],
+ 'audit-log':['บันทึกตรวจสอบทางคลินิก','Clinical audit log','M5 4h14v17H5zM9 2h6v4H9zM9 11h6m-6 5h6'],
+ 'doctor-profile':['โปรไฟล์ของฉัน','My profile','M12 3a4 4 0 1 0 .01 0M4 21a8 7 0 0 1 16 0'],
+ cases:['ภาพรวมงาน','Operations','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
+ fulfilment:['ติดตามการจัดส่ง','Fulfilment','M2 5h12v12H2zM14 9h4l4 5v3h-8M6 17a2 2 0 1 0 .01 0M18 17a2 2 0 1 0 .01 0'],
+ ...titles
 };
+const groups=[
+ ['main','หลัก','Main',['dashboard']],
+ ['care','งานปรึกษา','Consultations',['queue','doctors','followups']],
+ ['practice','งานของฉัน','My practice',['availability','schedule','audit-log','doctor-profile']],
+ ['quality','ทบทวนคุณภาพ','Quality',['quality']],
+ ['admin','งานแอดมิน','Operations',['cases','service','logistics','fulfilment','privacy']],
+ ['manage','จัดการระบบ','Management',['users','content','pricing','coupons','config','approvals','governance']],
+ ['report','รายงานและบัญชี','Reports & finance',['finance','reports']]
+];
+const oldLinks=new Map($$('.cms-rail__link[data-page]').map(a=>[a.dataset.page,a]));
+const sections=[];
+function groupState(item,expanded){
+ item.header.setAttribute('aria-expanded',String(expanded));
+ item.links.hidden=!expanded;
+}
+function buildGroups(){
+ for(const n of $$('.cms-rail__group'))n.remove();
+ let previous=picker;
+ for(const [key,th,en,ids] of groups){
+  const links=node('div','staff-links'),header=node('button','staff-group');
+  header.type='button';links.id='staff-links-'+key;header.setAttribute('aria-controls',links.id);
+  for(const page of ids){
+   const owner=assigned.find(k=>k==='Doctor'?groups.slice(0,3).some(g=>g[3].includes(page)):roles[k].pages.includes(page));
+   if(!owner)continue;
+   let a=oldLinks.get(page);
+   if(!a){
+    a=node('a','cms-rail__link');a.dataset.crossPage=page;
+    a.href=destination(owner,page);
+   }
+   links.append(a);
+  }
+  if(!links.childElementCount)continue;
+  previous.after(header,links);previous=links;
+  const item={key,th,en,links,header};sections.push(item);
+  const storageKey='krane.nav.'+assigned.join('.')+'.'+key;
+  groupState(item,sessionStorage.getItem(storageKey)!=='closed');
+  header.onclick=()=>{groupState(item,links.hidden);sessionStorage.setItem(storageKey,links.hidden?'closed':'open');};
+ }
+}
+buildGroups();
+
 const pages=$$('[data-portal-page]');
 const search=$('.cms-top__search input');
 function filter(){
@@ -405,19 +479,20 @@ function filter(){
 search.addEventListener('input',filter);
 function nav(){
  document.body.dataset.previewRole=role;
- picker.querySelector('.hint').textContent=T('ดูตัวอย่างตามบทบาท','Preview role');
- const name=$('[data-role-label]');if(name)name.textContent=role;
+ picker.querySelector('.hint').textContent=T('บทบาท','Role');
+ const name=$('[data-role-label]');if(name){name.hidden=assigned.length>1;name.textContent=roleName(role);}
+ for(const item of sections)item.header.textContent=T(item.th,item.en);
  $$('.cms-rail__link').forEach(a=>{
-  a.hidden=!allowed(a.dataset.page);
-  if(a.hasAttribute('data-portal-link')){
-   const [th,en,path]=titles[a.dataset.page];
+  const page=a.dataset.page||a.dataset.crossPage;
+  a.hidden=!a.dataset.crossPage&&!allowed(page);
+  if(a.dataset.crossPage||a.hasAttribute('data-portal-link')){
+   const [th,en,path]=descriptors[page];
    const icon=node('span','ic');
    icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
    a.replaceChildren(icon,T(th,en));
   }
-  a.href='#'+a.dataset.page;
+  if(!a.dataset.crossPage)a.href='#'+page;
  });
- $$('.cms-rail__group').forEach(n=>n.hidden=role!=='Super Admin'&&role!=='Doctor');
  if(!doctor){
   $('[data-question-link]').textContent=T('จัดการแบบสอบถาม','Intake quiz');
   $('[data-user-name]').textContent=role;
@@ -444,11 +519,19 @@ function render(){
  catch(e){page.append(text(T('โหลดไม่ได้ กรุณาตรวจสอบข้อมูลในเบราว์เซอร์','Could not load local records')));console.error(e);}
 }
 function open(key){
+ const parent=sections.find(item=>[...item.links.children].some(a=>a.dataset.page===key));
+ if(parent)groupState(parent,true);
+ if(assigned.includes('Super Doctor')&&assigned.includes('Doctor')){
+  role=key==='quality'?'Super Doctor':'Doctor';
+  picker.input.value=role;picker.input.dispatchEvent(new Event('cms-sync'));
+  document.body.dataset.previewRole=role;
+ }
+
  if(handlers[key])search.value='';
  $$('.cms-rail__link').forEach(a=>{if(a.dataset.page===key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  render();
 }
-window.KranePortal={route,open,role};
+window.KranePortal={route,open,get role(){return role;}};
 nav();
 const originalLanguage=document.documentElement.lang;
 addEventListener('load',()=>{if(document.documentElement.lang!==originalLanguage){nav();render();}});
@@ -478,7 +561,7 @@ if(!doctor){
  const hint=node('p','hint portal-help');$('[data-user-role-input]').closest('.field').after(hint);
  function explain(){
   const v=$('[data-user-role-input]').value;
-  hint.textContent=roles[v]?v+' · Phase '+roles[v].phase+' · '+roles[v].pages.map(k=>titles[k]?T(...titles[k]):k).join(' / '):T('บัญชีนอกพอร์ทัลเจ้าหน้าที่','Non-staff account');
+  hint.textContent=v.includes(' + ')?v+' · '+T('รวมเมนูทั้งสองบทบาท','Both roles share the sidebar'):roles[v]?v+' · Phase '+roles[v].phase+' · '+roles[v].pages.map(k=>titles[k]?T(...titles[k]):k).join(' / '):T('บัญชีนอกพอร์ทัลเจ้าหน้าที่','Non-staff account');
  }
  $('[data-user-role-input]').addEventListener('change',explain);
  document.addEventListener('click',e=>{if(e.target.closest('[data-user-open]'))explain();});
