@@ -6,9 +6,11 @@
 <link rel="stylesheet" href="design-tokens.css?v=20261223-flat1">
 <link rel="stylesheet" href="cms.css?v=20261223-flat1">
 <link rel="stylesheet" href="staff-actions.css?v=20261223-flat1">
+<link rel="stylesheet" href="portal.css?v=20261223-r1">
+<script src="portal-catalog.js?v=20261223-r1"></script>
 <link rel="stylesheet" href="custom-select.css?v=20260721b">
 <script src="../krane-clinical-demo.js?v=20261221-cases"></script>
-<script src="../krane-clinical-workflow.js?v=20261221-cases"></script>
+<script src="portal-workflow.js?v=20261223-r1"></script>
 <link rel="stylesheet" href="../krane-clinical-workspace.css?v=20261025-workspace">
 <script src="../krane-golden-fixture.js?v=20261011-final-brand-v274"></script>
 <script src="custom-select.js?v=20260716a" defer></script>
@@ -83,6 +85,7 @@
     
     
 
+    <a class="cms-rail__link" data-portal-link data-page="quality" href="#quality"></a>
     <div class="cms-rail__watermark" aria-hidden="true"><img src="../assets/brand-final/krane-logotype.svg" width="286" height="72" alt=""></div>
     <div class="cms-rail__foot">
       <div class="lang" data-lang="">
@@ -513,6 +516,7 @@
             <section class="consult-rx stack" aria-label="Prescription draft">
               <div class="panel__head panel__head--bare"><div><div class="panel__title">เลือกยาให้ผู้ป่วย</div><div class="hint">ค้นหาและเพิ่มยา ตรวจวิธีใช้ แล้วส่งตัวอย่างให้ผู้ป่วยดูในแชต</div></div><button class="btn btn--secondary" type="button" data-drug-open><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>ค้นหารายการยา</span></button></div>
               <div class="stack" data-consult-rx-list></div>
+              <label class="portal-field"><span class="hint" data-allowance-label>จำนวนครั้งที่อนุญาตให้เติมยา</span><input type="number" min="0" step="1" value="0" data-live-refills class="input"></label>
               <button class="btn btn--primary" type="button" data-rx-card-send>ส่งตัวอย่างใบสั่งยาเข้าแชต</button>
               <p class="hint">เป็นร่างสำหรับพูดคุยกับผู้ป่วย ยังไม่ยืนยันใบสั่งยาหรือสร้างคำสั่งซื้อ</p>
             </section>
@@ -572,7 +576,7 @@
             <div class="panel">
               <div class="rx-extra">
                 <div class="field"><label for="rx-follow">Follow-up</label><input class="input" id="rx-follow" data-golden-follow-up value="26 ส.ค. 2026"></div>
-                <div class="field"><label for="rx-refills">Refills allowed</label><input class="input" id="rx-refills" value="3" inputmode="numeric"></div>
+                <div class="field"><label for="rx-refills">Refills allowed</label><input class="input" id="rx-refills" value="0" type="number" min="0" step="1" inputmode="numeric"></div>
               </div>
             </div>
           </div>
@@ -895,6 +899,7 @@
         </div>
       </section>
 
+    <section class="page" data-portal-page id="quality"></section>
     </main>
   </div>
 </div>
@@ -1052,6 +1057,7 @@
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let enterTimer, countTimers = [];
   function go(id, pushHash=true){
+    if(window.KranePortal) id=KranePortal.route(id);
     if(!pages.some(page=>page.id===id)) return;
     // Reflect the page in the URL so a single screen can be linked in a review.
     if(pushHash && location.hash.slice(1) !== id){
@@ -1070,6 +1076,7 @@
       enterTimer = setTimeout(() => pg.classList.remove('is-entering'), 1200);
     }
     countUp(pg);
+    window.KranePortal?.open(id);
   }
   // KPI count-up: numbers tick up when their page enters
   function countUp(pg){
@@ -1924,11 +1931,12 @@
   applyCmsHash();
 </script>
 
-<script src="doctor-core-flow.js?v=20261017-workflow"></script>
+<script src="doctor-core-flow.js?v=20261223-r1"></script>
 <script src="../krane-golden-doctor.js?v=20261012-sync"></script>
 <script src="doctor-workspace.js?v=20261012"></script><script src="../krane-clinical-ui.js?v=20261017-workflow"></script>
 <script src="../krane-chat-typing.js?v=20261115-typing"></script>
 <script src="../krane-clinical-requests.js?v=20261017-workflow"></script><script src="../krane-clinical-assets.js?v=20261017-workflow"></script>
 <script src="../krane-clinical-workspace.js?v=20261223-actions"></script>
-<script src="doctor-duty.js?v=20261223-actions"></script>
+<script src="doctor-duty.js?v=20261223-r1"></script>
+<script src="portal.js?v=20261223-r1"></script>
 </body></html>

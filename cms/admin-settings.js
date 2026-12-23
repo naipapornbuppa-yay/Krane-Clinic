@@ -30,8 +30,8 @@
   for(const record of state.coupons){
    const tr=document.createElement('tr');tr.dataset.savedCoupon=record.code;
    const labels={both:T('Both checkouts','ทั้งสองยอดชำระ'),consultation:T('Consultation fee','ค่าปรึกษา'),medication:T('Medication','ค่ายา'),all:T('All','ทั้งหมด'),hair:T('Hair loss','ผมร่วง'),skin:T('Skin care','ผิวหนัง'),sleep:T('Sleep & stress','การนอนและความเครียด')};
-   const status=day<record.start?T('Scheduled','ยังไม่เริ่ม'):day>record.end?T('Expired','หมดอายุ'):T('Active','ใช้งานได้');
-   for(const value of [record.code,record.type==='percent'?`${record.value}%`:`฿ ${record.value}`,labels[record.scope],labels[record.vertical],`${record.start} – ${record.end}`,`0 / ${record.maxUses}`,status]){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+   const status=record.approval==='rejected'?T('Rejected','ไม่อนุมัติ'):record.approval!=='approved'?T('Pending approval','รออนุมัติ'):day<record.start?T('Scheduled','ยังไม่เริ่ม'):day>record.end?T('Expired','หมดอายุ'):T('Active','ใช้งานได้');
+   for(const value of [record.code,record.type==='percent'?`${record.value}%`:`฿ ${record.value}`,labels[record.scope],labels[record.vertical],`${record.start} – ${record.end}`,`${record.uses||0} / ${record.maxUses}`,status]){const td=document.createElement('td');td.textContent=value;tr.append(td);}
    coupons.querySelector('tbody').append(tr);
   }
  }
@@ -49,11 +49,13 @@
    const values=configInputs.map(i=>i.type==='checkbox'?i.checked:i.selectedIndex);
    if(persist({...state,config:values},config))feedback(config,T('Configuration saved in this browser.','บันทึกการตั้งค่าในเบราว์เซอร์แล้ว'));return;
   }
-  const record={code:field('couponCode').value.trim().toUpperCase(),type:field('couponType').value,value:field('couponValue').value.trim()===''?NaN:Number(field('couponValue').value),scope:field('couponScope').value,vertical:field('couponVertical').value,start:field('couponStart').value,end:field('couponEnd').value,maxUses:Number(field('couponMaxUses').value)};
+  const record={approval:'pending',code:field('couponCode').value.trim().toUpperCase(),type:field('couponType').value,value:field('couponValue').value.trim()===''?NaN:Number(field('couponValue').value),scope:field('couponScope').value,vertical:field('couponVertical').value,start:field('couponStart').value,end:field('couponEnd').value,maxUses:Number(field('couponMaxUses').value)};
   if(!validCoupon(record)){feedback(coupons,T('Check code (2–40 letters/numbers), value (0–100 for percent), start/end dates and a positive whole-number usage limit.','ตรวจรหัส 2–40 ตัวอักษรภาษาอังกฤษหรือตัวเลข มูลค่าส่วนลด (เปอร์เซ็นต์ไม่เกิน 100) วันเริ่ม–สิ้นสุด และจำนวนสิทธิ์เต็มจำนวนมากกว่าศูนย์'),true);return;}
   if(seedCodes.has(record.code)||state.coupons.some(c=>c.code===record.code)){feedback(coupons,T('This coupon code already exists.','รหัสคูปองนี้มีอยู่แล้ว'),true);return;}
   if(persist({...state,coupons:[...state.coupons,record]},coupons)){renderCoupons();resetCoupon();feedback(coupons,T('Coupon saved in this browser.','บันทึกคูปองในเบราว์เซอร์แล้ว'));}
  },true);
+ window.addEventListener('krane:coupons',()=>{state=JSON.parse(localStorage.getItem(key));renderCoupons();});
+ window.addEventListener('storage',e=>{if(e.key===key&&e.newValue){state=JSON.parse(e.newValue);renderCoupons();}});
  renderCoupons();
  document.addEventListener('click',e=>{if(e.target.closest('.lang__opt'))setTimeout(renderCoupons,0);});
 })();

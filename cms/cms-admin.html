@@ -6,6 +6,8 @@
 <link rel="stylesheet" href="design-tokens.css?v=20261223-flat1">
 <link rel="stylesheet" href="cms.css?v=20261223-flat1">
 <link rel="stylesheet" href="staff-actions.css?v=20261223-flat1">
+<link rel="stylesheet" href="portal.css?v=20261223-r1">
+<script src="portal-catalog.js?v=20261223-r1"></script>
 <link rel="stylesheet" href="custom-select.css?v=20260721b">
 <script src="../krane-golden-fixture.js?v=20261011-final-brand-v274"></script>
 <script src="custom-select.js?v=20260716a" defer></script>
@@ -47,6 +49,13 @@
     <a class="cms-rail__link admin-only" data-page="coupons"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4Z"></path><path d="M13 6v2M13 11v2M13 16v2"></path></svg></span>Promotions</a>
     <a class="cms-rail__link admin-only" data-page="config"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"></path><circle cx="16" cy="8" r="2.3"></circle><circle cx="8" cy="16" r="2.3"></circle></svg></span>Channels</a>
 
+    <a class="cms-rail__link" data-portal-link data-page="service" href="#service"></a>
+    <a class="cms-rail__link" data-portal-link data-page="logistics" href="#logistics"></a>
+    <a class="cms-rail__link" data-portal-link data-page="privacy" href="#privacy"></a>
+    <a class="cms-rail__link" data-portal-link data-page="finance" href="#finance"></a>
+    <a class="cms-rail__link" data-portal-link data-page="reports" href="#reports"></a>
+    <a class="cms-rail__link" data-portal-link data-page="approvals" href="#approvals"></a>
+    <a class="cms-rail__link" data-portal-link data-page="governance" href="#governance"></a>
     <div class="cms-rail__watermark" aria-hidden="true"><img src="../assets/brand-final/krane-logotype.svg" width="286" height="72" alt=""></div>
     <div class="cms-rail__foot">
       <div class="lang" data-lang="">
@@ -79,7 +88,7 @@
       <section class="page admin-only is-active" id="cases">
         <div class="page-head">
           <div><h1 class="page-head__t">Operations overview</h1><div class="page-head__s">Wednesday, 24 June · clinical and order exceptions that need attention</div></div>
-          <div class="page-actions"><button class="btn btn--ghost btn--sm">Export report</button></div>
+          <div class="page-actions"><button class="btn btn--ghost btn--sm" data-export-orders>Export report</button></div>
         </div>
         <div class="ops-kpis">
           <article class="ops-kpi ops-kpi--attention"><div class="ops-kpi__label">Needs attention</div><div class="ops-kpi__value" data-count="2">2</div><div class="ops-kpi__meta">Cases stalled over 30 minutes</div></article>
@@ -116,7 +125,7 @@
       <!-- ===== ADMIN · FULFILMENT STATUS (F28) ===== -->
       <section class="page admin-only" id="fulfilment">
         <div class="crumb" data-page="cases">‹ Back to cases</div>
-        <div class="page-head"><div><h1 class="page-head__t" data-fulfilment-title>Order #KR-10293 · Mali S. (Demo)</h1><div class="page-head__s" data-fulfilment-subtitle>Hair loss and scalp treatment · Fascino Ari · ฿1,160 paid</div></div>
+        <div class="page-head"><div><h1 class="page-head__t" data-fulfilment-title>Order #KR-10293 · Mali S. (Demo)</h1><div class="page-head__s" data-fulfilment-subtitle>Fascino Ari · ฿1,160</div></div>
           <div class="page-actions"><button class="btn btn--danger btn--sm" data-refund-open>Refund</button><button class="btn btn--primary btn--sm" data-update-status="">Update status</button></div></div>
         <div class="panel stack">
           <div class="panel__title">Delivery status</div>
@@ -141,7 +150,7 @@
           </div>
         </div>
         <section class="panel stack" data-refund-panel hidden aria-hidden="true" style="margin-top:var(--sp-4)">
-          <div class="between"><div><div class="panel__title">Confirm refund</div><div class="hint">Return the captured payment to the patient and stop fulfilment for this order.</div></div><span class="badge badge--warn" data-refund-amount>฿1,160</span></div>
+          <div class="between"><div><div class="panel__title">Confirm refund</div><div class="hint">บันทึกการคืนเงินจำลองและหยุดจัดส่ง ไม่มีการโอนเงินจริง</div></div><span class="badge badge--warn" data-refund-amount>฿1,160</span></div>
           <div class="page-actions"><button class="btn btn--ghost btn--sm" type="button" data-refund-cancel>Cancel</button><button class="btn btn--danger btn--sm" type="button" data-refund-confirm>Confirm refund</button></div>
         </section>
       </section>
@@ -170,11 +179,11 @@
           <div class="grid-2">
             <div class="field"><label for="admin-user-name">Name</label><input class="input" id="admin-user-name" data-user-name-input autocomplete="name"></div>
             <div class="field"><label for="admin-user-contact">Email or phone</label><input class="input" id="admin-user-contact" data-user-contact-input autocomplete="email"></div>
-            <div class="field"><label for="admin-user-role">Role</label><select class="select" id="admin-user-role" data-user-role-input><option value="Doctor">Doctor</option><option value="Admin">Admin</option><option value="Partner operator">Partner operator</option><option value="Patient">Patient</option></select></div>
+            <div class="field"><label for="admin-user-role">Role</label><select class="select" id="admin-user-role" data-user-role-input><option value="Doctor">Doctor</option><option value="Admin">Admin</option><option value="Super Admin">Super Admin</option><option value="Super Doctor">Super Doctor</option><option value="Accountant">Accountant</option><option value="Management">Management</option><option value="Content Editor">Content Editor</option><option value="Promotion Manager">Promotion Manager</option><option value="Partner operator">Partner operator</option><option value="Patient">Patient</option></select></div>
             <div class="field"><label for="admin-user-service">Specialty or service</label><input class="input" id="admin-user-service" data-user-service-input placeholder="For example Dermatology or Ari branch"></div>
           </div>
           <div class="label">Permissions</div>
-          <div class="chips" data-user-permissions><button class="chip is-active" type="button" data-permission="assigned-cases">Assigned cases</button><button class="chip" type="button" data-permission="clinical-records">Clinical records</button><button class="chip" type="button" data-permission="operations-refunds">Operations &amp; refunds</button><button class="chip" type="button" data-permission="users-roles">Users &amp; roles</button><button class="chip" type="button" data-permission="content-pricing">Content &amp; pricing</button></div>
+          <div class="chips" data-user-permissions><button type="button" class="chip" data-permission="settings">Settings</button><button type="button" class="chip" data-permission="approvals">Approvals</button><button type="button" class="chip" data-permission="reports">Reports</button><button type="button" class="chip" data-permission="support">Support</button><button type="button" class="chip" data-permission="quality">Clinical review</button><button type="button" class="chip" data-permission="finance">Finance</button><button type="button" class="chip" data-permission="editor">Editor</button><button type="button" class="chip" data-permission="promotions">Promotions</button><button class="chip is-active" type="button" data-permission="assigned-cases">Assigned cases</button><button class="chip" type="button" data-permission="clinical-records">Clinical records</button><button class="chip" type="button" data-permission="operations-refunds">Operations &amp; refunds</button><button class="chip" type="button" data-permission="users-roles">Users &amp; roles</button><button class="chip" type="button" data-permission="content-pricing">Content &amp; pricing</button></div>
           <p class="hint" data-role-feedback role="status"></p>
           <div class="between user-controls"><label class="row"><span class="switch"><input type="checkbox" data-user-active checked><span class="track"></span><span class="thumb"></span></span><span class="hint">Account active</span></label><div class="page-actions"><button class="btn btn--ghost btn--sm" type="button" data-user-close>Cancel</button><button class="btn btn--primary btn--sm" type="button" data-user-save>Save user</button></div></div>
         </section>
@@ -372,6 +381,13 @@
         </div>
       </section>
 
+    <section class="page" data-portal-page id="service"></section>
+<section class="page" data-portal-page id="logistics"></section>
+<section class="page" data-portal-page id="privacy"></section>
+<section class="page" data-portal-page id="finance"></section>
+<section class="page" data-portal-page id="reports"></section>
+<section class="page" data-portal-page id="approvals"></section>
+<section class="page" data-portal-page id="governance"></section>
     </main>
   </div>
 </div>
@@ -383,7 +399,9 @@
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let enterTimer, countTimers = [];
   function go(id, pushHash=true){
+    if(window.KranePortal) id=KranePortal.route(id);
     if(!pages.some(page=>page.id===id)) return;
+    if(id==='fulfilment'&&window.portalOrderSave)loadFulfilment(currentFulfilmentTarget);
     // Reflect the page in the URL so a single screen can be linked in a review.
     if(pushHash && location.hash.slice(1) !== id){
       try{ history.replaceState(null,'','#'+id); }catch(error){}
@@ -401,6 +419,7 @@
       enterTimer = setTimeout(() => pg.classList.remove('is-entering'), 1200);
     }
     countUp(pg);
+    window.KranePortal?.open(id);
     const search=document.querySelector('.cms-top__search input');
     if(search) search.value='';
     pg.querySelector('.chips:not([data-user-permissions]) .is-active')?.click();
@@ -455,8 +474,7 @@
     if(!target || !target.dataset.orderId) return;
     currentFulfilmentTarget = target;
     const isThai = !!document.querySelector('.lang__opt[data-lng="th"].is-active');
-    const servicesTH = {'Hair loss refill':'สั่งซ้ำผมร่วง','General consultation':'ปรึกษาทั่วไป','General medicine':'ยาทั่วไป','Hair loss treatment':'รักษาผมร่วง'};
-    const service = isThai ? (servicesTH[target.dataset.service] || target.dataset.service) : target.dataset.service;
+    const service = isThai?'รายการจัดส่ง':'Fulfilment';
     const paymentLabel = target.dataset.payment === 'paid' ? (isThai ? 'ชำระแล้ว' : 'paid') : target.dataset.payment === 'refunded' ? (isThai ? 'คืนเงินแล้ว' : 'refunded') : (isThai ? 'ยังไม่ชำระ' : 'payment pending');
     if(fulfilmentTitle) fulfilmentTitle.textContent = (isThai ? 'ออเดอร์ #' : 'Order #') + target.dataset.orderId + ' · ' + target.dataset.patient;
     if(fulfilmentSubtitle) fulfilmentSubtitle.textContent = service + ' · ' + target.dataset.owner + ' · ' + target.dataset.amount + ' ' + paymentLabel;
@@ -474,8 +492,15 @@
       refundOpen.disabled = unavailable;
       refundOpen.textContent = target.dataset.payment === 'refunded' ? 'Refunded' : target.dataset.payment !== 'paid' ? 'No payment captured' : target.dataset.stage === 'Delivered' ? 'Delivered' : 'Refund';
     }
+    if(fulfilmentSubtitle)delete fulfilmentSubtitle.__en;
     if(refundAmount) refundAmount.textContent = target.dataset.amount;
-    if(contactState) contactState.textContent = 'Not contacted';
+    if(contactState) contactState.textContent = target.dataset.contacted || 'Not contacted';
+    document.querySelector('#admin-patient-note').value=target.dataset.note||'';
+    updateStatus.disabled=target.dataset.payment!=='paid'||target.dataset.stage==='Delivered';
+    if(statusSelect)statusSelect.dispatchEvent(new Event('cms-sync'));
+    if(fulfilmentBranch)fulfilmentBranch.dispatchEvent(new Event('cms-sync'));
+    const summary=document.querySelector('[data-golden-order-summary]');
+    if(summary)summary.hidden=target.dataset.orderId!=='KR-10293';
     setRefundPanel(false);
     reapplyLangIfTH();
   }
@@ -564,6 +589,7 @@
   const updateStatus = document.querySelector('[data-update-status]');
   const statusSteps = [...document.querySelectorAll('[data-status-step]')];
   if(statusSelect && updateStatus) updateStatus.addEventListener('click', () => {
+    if(!window.portalOrderSave(currentFulfilmentTarget,'update')) return;
     const activeIndex = statusSteps.findIndex(step => step.dataset.statusStep === statusSelect.value);
     statusSteps.forEach((step,index) => {
       step.classList.toggle('done', index < activeIndex);
@@ -579,7 +605,7 @@
       const updated = currentFulfilmentTarget.children[4];
       if(updated) updated.textContent = 'Just now';
     }
-    toast('Status updated'); reapplyLangIfTH();
+    loadFulfilment(currentFulfilmentTarget);toast('Status updated'); reapplyLangIfTH();
   });
 
   if(refundOpen) refundOpen.addEventListener('click', () => {
@@ -589,20 +615,21 @@
   if(refundCancel) refundCancel.addEventListener('click', () => setRefundPanel(false));
   const refundConfirm = document.querySelector('[data-refund-confirm]');
   if(refundConfirm) refundConfirm.addEventListener('click', () => {
-    if(!currentFulfilmentTarget) return;
+    if(!currentFulfilmentTarget||!window.portalOrderSave(currentFulfilmentTarget,'refund'))return;
     currentFulfilmentTarget.dataset.payment = 'refunded';
-    currentFulfilmentTarget.dataset.issue = 'Refund initiated. The patient will receive the funds through the original payment method.';
+    currentFulfilmentTarget.dataset.issue = 'Refund recorded in this demo only.';
     const badge = currentFulfilmentTarget.children[3] && currentFulfilmentTarget.children[3].querySelector('.badge');
     if(badge){ badge.textContent = 'Refunded'; badge.className = 'badge badge--done'; }
     const updated = currentFulfilmentTarget.children[4];
     if(updated) updated.textContent = 'Just now';
     loadFulfilment(currentFulfilmentTarget);
-    toast(document.documentElement.lang === 'th' ? 'เริ่มดำเนินการคืนเงินแล้ว' : 'Refund initiated');
+    toast(document.documentElement.lang === 'th' ? 'บันทึกการคืนเงินจำลองแล้ว' : 'Demo refund recorded');
     reapplyLangIfTH();
   });
   const contactBranch = document.querySelector('[data-contact-branch]');
   if(contactBranch) contactBranch.addEventListener('click', () => {
-    if(contactState) contactState.textContent = 'Contacted just now';
+    if(!window.portalOrderSave(currentFulfilmentTarget,'contact'))return;
+    if(contactState) contactState.textContent = currentFulfilmentTarget.dataset.contacted;
     contactBranch.textContent = 'Contact again';
     toast(document.documentElement.lang === 'th' ? 'บันทึกการติดต่อผู้รับผิดชอบแล้ว' : 'Owner contact logged');
     reapplyLangIfTH();
@@ -636,6 +663,7 @@
   const userPermissionInputs = [...document.querySelectorAll('[data-user-permissions] .chip')];
   let editingUserButton = null;
   const USER_ROLE_UI = {
+    ...Object.fromEntries(Object.keys(KranePortalCatalog.roles).map(role=>[role,{status:role.includes('Doctor')?'doctors':'admins',badge:'badge--ok'}])),
     Doctor: {status:'doctors',badge:'badge--ok'},
     Admin: {status:'admins',badge:'badge--warn'},
     'Partner operator': {status:'partners',badge:'badge--go'},
@@ -643,21 +671,20 @@
   };
   // Prototype role presets only. Authorization must be enforced by the server.
   const presets = {
-    Doctor: ['assigned-cases','clinical-records'],
-    Admin: ['operations-refunds','users-roles','content-pricing'],
+    ...Object.fromEntries(Object.entries(KranePortalCatalog.roles).map(([name,role])=>[name,role.permissions])),
     'Partner operator': ['assigned-cases'],
     Patient: []
   };
   const roleFeedback = document.querySelector('[data-role-feedback]');
   function setPermissions(values){
     userPermissionInputs.forEach(chip => {
-      chip.disabled = userRoleInput.value === 'Patient';
+      chip.disabled = !(presets[userRoleInput.value]||[]).includes(chip.dataset.permission);
       const pressed = !chip.disabled && values.includes(chip.dataset.permission);
       chip.classList.toggle('is-active',pressed);
       chip.setAttribute('aria-pressed',String(pressed));
     });
   }
-  userRoleInput.addEventListener('change',()=>setPermissions(presets[userRoleInput.value]));
+  userRoleInput.addEventListener('change',()=>setPermissions(presets[userRoleInput.value]||[]));
   function setUserEditor(open){
     if(!userEditor) return;
     userEditor.hidden = !open;
@@ -785,19 +812,6 @@
     const codeInput = couponForm.querySelector('input[placeholder="CODE"]'); if(codeInput) codeInput.focus();
   });
 
-  // ---- fallback: any action button with no wired behaviour still gives feedback ----
-  document.body.addEventListener('click', e => {
-    const btn = e.target.closest('button.btn, a.btn'); if(!btn) return;
-    if(btn.closest('[data-editorial-workspace]') || btn.hasAttribute('data-editorial-new')) return;
-    if(btn.closest('[data-page]') || btn.hasAttribute('data-toast') || btn.hasAttribute('data-update-status') ||
-       btn.hasAttribute('data-publish-article') || btn.hasAttribute('data-scroll-coupon') ||
-       btn.hasAttribute('data-user-open') || btn.hasAttribute('data-user-close') || btn.hasAttribute('data-user-save') ||
-       btn.hasAttribute('data-refund-open') || btn.hasAttribute('data-refund-cancel') || btn.hasAttribute('data-refund-confirm') ||
-       btn.hasAttribute('data-contact-branch')) return;
-    const label = (btn.textContent || '').trim().replace(/\s+/g,' ');
-    if(label) toast(label);
-  });
-
   // F02 TH/EN toggle (active-state + copy swap) is handled by i18n.js.
   // After a role switch / schedule rebuild, re-apply TH if it's the active language.
   function reapplyLangIfTH(){
@@ -820,6 +834,7 @@
 <script src="../b2c/article-data.js?v=20261022-public-polish"></script>
 <script src="../b2c/article-store.js?v=20261025-cms-publish"></script>
 <script src="article-editor.js?v=20261025-content-save"></script>
-<script src="admin-settings.js?v=20261010-handoff-v273"></script>
-<script src="../krane-golden-admin.js?v=20261011-final-brand-v274"></script>
+<script src="admin-settings.js?v=20261223-r1"></script>
+<script src="portal-orders.js?v=20261223-r1"></script>
+<script src="portal.js?v=20261223-r1"></script>
 </body></html>

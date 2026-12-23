@@ -270,6 +270,8 @@
   const noteKey = () => 'krane-doctor-soap-demo-v1:' + (window.KraneClinical?.id() || patientName().replace(/\s*\(Demo\)/gi,''));
   const soapDefaults = $$('[data-soap]').map(el=>el.value);
   function restoreNotes(){
+    const allowance=sessionStorage.getItem('krane.refill-count.'+window.KraneClinical.id())||'0';
+    $$('#rx-refills,[data-live-refills]').forEach(el=>el.value=allowance);
     const follow=$('[data-golden-follow-up]');if(follow&&window.KraneClinical.id()!=='CONS-2041')follow.value=sessionStorage.getItem('krane.followup-draft.'+window.KraneClinical.id())||'';
     const composer=$('[data-selected-message]');if(composer)composer.value=sessionStorage.getItem('krane.chat-draft.'+window.KraneClinical.id())||'';
     const summary=$('[data-patient-summary]');if(summary)summary.value=sessionStorage.getItem('krane.summary.'+window.KraneClinical.id())||'';
@@ -278,6 +280,11 @@
     $('[data-soap-status]').textContent=notes?T('Draft restored in this browser session','กู้คืนร่างในเบราว์เซอร์นี้แล้ว'):T('Demo notes · not saved to a clinical record','บันทึกตัวอย่าง · ยังไม่บันทึกเข้าระบบเวชระเบียน');
   }
   document.addEventListener('input', e => {
+    if(e.target.matches('#rx-refills,[data-live-refills]')){
+      $$('#rx-refills,[data-live-refills]').forEach(el=>{if(el!==e.target)el.value=e.target.value;});
+      sessionStorage.setItem('krane.refill-count.'+window.KraneClinical.id(),e.target.value);
+      markDirty();return;
+    }
     if(e.target.matches('[data-golden-follow-up]')){try{sessionStorage.setItem('krane.followup-draft.'+window.KraneClinical.id(),e.target.value)}catch{}return;}
     if(e.target.matches('[data-selected-message]')){try{sessionStorage.setItem('krane.chat-draft.'+window.KraneClinical.id(),e.target.value)}catch{}return;}
     if(e.target.matches('[data-patient-summary]')){try{sessionStorage.setItem('krane.summary.'+window.KraneClinical.id(),e.target.value)}catch{say('Could not save summary. Please retry.')}return;}
@@ -347,6 +354,13 @@
     { key: 'draft-fin', name: 'Finasteride 1mg', generic: 'Finasteride', sku: '', price: 590, dir: '1 tablet once daily', dirTH: 'รับประทานครั้งละ 1 เม็ด วันละ 1 ครั้ง' },
     { key: 'draft-min', name: 'Minoxidil 5% topical', generic: 'Minoxidil', sku: '', price: 450, dir: 'Apply 1 mL to the scalp twice daily', dirTH: 'ทา 1 มล. ที่หนังศีรษะ วันละ 2 ครั้ง' }
   ];
+  // Only exact catalogue matches inherit configured prices, never substitute by generic.
+  function syncPriceList(){
+    const prices=JSON.parse(localStorage.getItem('krane-admin-settings-demo-v1')||'{}').prices;
+    if(prices)draft.forEach((item,i)=>{if(Number.isFinite(prices[i])&&prices[i]>=0)item.price=prices[i];});
+  }
+  syncPriceList();
+  window.addEventListener('storage',e=>{if(e.key==='krane-admin-settings-demo-v1')syncPriceList();});
   let dispensed = draft.map(d => Object.assign({ qty: 1, directions: null }, d));
   let saved = false;
   const rxDraftKey=()=> 'krane-doctor-rx-demo-v1:'+(window.KraneClinical?.id() || patientName().replace(/\s*\(Demo\)/gi,''));
@@ -487,7 +501,9 @@
     body.prepend(row);
   }
   function complete(withOrder, referred, referralDestination) {
-    try { window.KraneClinical.finalize({outcome:withOrder?'prescription':referred?'referral':'no-medicine',items:withOrder?dispensed.slice():[],summary:$('[data-patient-summary]')?.value||'',referral:referred?referralDestination:'',followUp:$('[data-golden-follow-up]')?.value||''}); } catch(error) { say(error.message); return; }
+    const refills=withOrder?$('#rx-refills').valueAsNumber:0;
+    if(!Number.isSafeInteger(refills)||refills<0){say(T('Enter a whole refill count from zero.','ระบุจำนวนครั้งเติมยาเป็นจำนวนเต็มตั้งแต่ 0'));return;}
+    try { window.KraneClinical.finalize({refills,outcome:withOrder?'prescription':referred?'referral':'no-medicine',items:withOrder?dispensed.slice():[],summary:$('[data-patient-summary]')?.value||'',referral:referred?referralDestination:'',followUp:$('[data-golden-follow-up]')?.value||''}); } catch(error) { say(error.message); return; }
     setStatus('available');
     $('[data-done-patient]').textContent = patientName();
     $('[data-done-rx]').textContent = withOrder ? 'Issued' : referred ? 'Not issued · referred' : 'None';

@@ -14,7 +14,7 @@
     function stop() { if(state==='offline')return false;if(active){stopAfter=true;last='stop-after';return true;} if(pending)excluded.add(pending.id);pending=null;state='offline';pauseAt=null;last='stopped';return true; }
     function configure(enabled,started) { if(state!=='offline')return false;shiftEnabled=enabled;shiftStarted=started;return true; }
     function beginShift(){shiftStarted=true;}
-    function offer(c,{followup=false}={}) { if(!c||!c.id||active||pending||excluded.has(c.id)||!shiftStarted||!(state==='available'||(followup&&state==='break')))return false;pending={...c,followup,deadline:now()+30000};last='offered';return true; }
+    function offer(c,{followup=false}={}) { if(!c||!c.id||active||pending||excluded.has(c.id)||!shiftStarted||state!=='available')return false;pending={...c,followup,deadline:now()+30000};last='offered';return true; }
     function tick() { if(pending&&now()>=pending.deadline){excluded.add(pending.id);pending=null;last='expired';return true;}return false;}
     function accept(){tick();if(!pending)return null;const c=pending;pending=null;active=c;state='occupied';pauseAt=null;last='accepted';return c;}
     function finish(){if(!active&&state!=='occupied')return false;if(active)excluded.add(active.id);active=null;state=stopAfter?'offline':'available';stopAfter=false;last='finished';return true;}
@@ -96,9 +96,12 @@
     let context='';
     if(s.state==='offline')context=s.shiftEnabled?t('Start duty to receive new cases.','เริ่มลงตรวจเพื่อรับเคสใหม่'):f.valid&&!f.ended?t('Check in up to 15 minutes before shift.','เช็กอินได้ก่อนเวลาเวร 15 นาที'):f.valid?t('Your shift has ended.','หมดเวลาเวรแล้ว'):t('Add working hours to receive cases.','เพิ่มเวลาทำงานเพื่อรับเคส');
     else if(s.state==='available')context=s.shiftStarted?t('New cases will appear here automatically.','เคสใหม่จะแสดงอัตโนมัติ'):t('Cases will arrive when the shift starts.','รับเคสได้เมื่อถึงเวลาเวร');
-    else if(s.state==='occupied')context=t('Finish the active consultation before accepting another.','จบการปรึกษาปัจจุบันก่อนรับเคสถัดไป');
+    else if(s.state==='occupied')context=casePool().some(c=>c.status==='accepted'&&c.id!==s.active?.id)
+      ?t('1 waiting · queue full','มีผู้ป่วยรอคิว 1 คน · คิวเต็ม')
+      :t('One patient can wait until the current consultation ends.','รับผู้ป่วยเข้าคิวถัดไปได้ 1 คน');
     else if(s.state==='break')context=t('New walk-in cases are paused. Scheduled appointments are still visible.','ระบบพักรับเคสใหม่ นัดหมายเดิมยังแสดงตามปกติ');
     put('[data-duty-context]',context);
+    put('[data-allowance-label]',t('Refills allowed','จำนวนครั้งที่อนุญาตให้เติมยา'),document);
     const greeting=page.querySelector('.page-head__t');if(greeting){const name=t('Dr. Narin','คุณหมอนรินทร์');greeting.textContent=t('Hello, ','สวัสดี ')+name;}
 
     put('[data-duty-start]',s.shiftStarted?t('Start duty','เริ่มลงตรวจ'):t('Check in','เช็กอิน'));put('[data-duty-pause]',s.state==='break'?t('Resume accepting','กลับมารับเคส'):t('Pause new cases','พักรับเคส'));put('[data-duty-stop]',s.stopAfter?t('Ends after this consultation','หยุดหลังจบเคส'):t('End duty','หยุดลงตรวจ'));
