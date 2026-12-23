@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="design-tokens.css?v=20261223-flat1">
 <link rel="stylesheet" href="cms.css?v=20261223-flat1">
 <link rel="stylesheet" href="staff-actions.css?v=20261223-flat1">
-<link rel="stylesheet" href="portal.css?v=20261223-r3">
+<link rel="stylesheet" href="portal.css?v=20261223-r4">
 <script src="portal-catalog.js?v=20261223-r1"></script>
 <link rel="stylesheet" href="custom-select.css?v=20260721b">
 <script src="../krane-golden-fixture.js?v=20261011-final-brand-v274"></script>
@@ -685,7 +685,22 @@
       if(userNameInput) userNameInput.focus({preventScroll:true});
     }
   }
+  const userRemove=document.createElement('button');userRemove.type='button';userRemove.className='btn btn--sm btn--danger';
+  userRemove.dataset.userRemove='';
+  document.querySelector('[data-user-save]').before(userRemove);
+  const accountErrors=[userNameInput,userContactInput].map(input=>{
+    const el=document.createElement('span');el.className='account-error';el.id=input.id+'-error';el.hidden=true;el.setAttribute('role','alert');
+    input.after(el);input.setAttribute('aria-describedby',el.id);
+    input.addEventListener('input',()=>{input.removeAttribute('aria-invalid');el.hidden=true;});return el;
+  });
+  function invalidAccount(i,message){
+    const input=[userNameInput,userContactInput][i];input.setAttribute('aria-invalid','true');
+    accountErrors[i].hidden=false;accountErrors[i].textContent=message;
+  }
   function openUserEditor(button){
+    accountErrors.forEach(el=>el.hidden=true);[userNameInput,userContactInput].forEach(el=>el.removeAttribute('aria-invalid'));
+    userRemove.textContent=document.documentElement.lang==='th'?'ลบบัญชีตัวอย่าง':'Delete sample user';
+    userRemove.hidden=!button.dataset.localCreated;
     editingUserButton = button.dataset.userOpen === 'edit' ? button : null;
     if(userEditorTitle) userEditorTitle.textContent = editingUserButton ? 'Manage user' : 'Add user';
     if(userNameInput) userNameInput.value = button.dataset.userName || '';
@@ -744,6 +759,7 @@
       userList.append(row);
       userRows.set(key,button);
     }
+    if(values.createdHere)button.dataset.localCreated='true';
     syncUserRow(button.closest('tr'),button,values);
     button.dataset.recordKey=key;
     const cell=button.parentElement;
@@ -765,11 +781,24 @@
       if(values && Object.hasOwn(presets,values.role) && Array.isArray(values.permissions) && typeof values.name==='string')renderAccount(key,values);
     }
   } catch {toast('Unable to load saved roles');}
+  userRemove.addEventListener('click',()=>{
+    const key=editingUserButton?.dataset.recordKey;
+    if(!key||!editingUserButton.dataset.localCreated)return;
+    if(!confirm(document.documentElement.lang==='th'?'ลบบัญชีตัวอย่างนี้ออกจากเบราว์เซอร์หรือไม่':'Delete this sample account from this browser?'))return;
+    try{
+      const accounts=readAccounts();if(!accounts.get(key)?.createdHere)return;
+      accounts.delete(key);localStorage.setItem(roleKey,JSON.stringify([...accounts]));
+      editingUserButton.closest('tr').remove();userRows.delete(key);setUserEditor(false);
+    }catch{roleFeedback.textContent=document.documentElement.lang==='th'?'ลบไม่ได้':'Unable to remove account';}
+  });
   const userSave = document.querySelector('[data-user-save]');
   if(userSave) userSave.addEventListener('click', () => {
     const name = userNameInput ? userNameInput.value.trim() : '';
     const contact = userContactInput ? userContactInput.value.trim() : '';
-    if(!name || !contact){ toast(document.documentElement.lang === 'th' ? 'กรอกชื่อและข้อมูลติดต่อให้ครบ' : 'Add a name and contact details'); return; }
+    const localThai=document.documentElement.lang==='th';
+    if(!name)invalidAccount(0,localThai?'กรอกชื่อ':'Enter a name');
+    if(!contact)invalidAccount(1,localThai?'กรอกอีเมลหรือเบอร์โทร':'Enter an email or phone number');
+    if(!name||!contact){(!name?userNameInput:userContactInput).focus();return;}
     const values = {
       name,
       contact,
@@ -781,13 +810,13 @@
     const thai = document.documentElement.lang === 'th';
     if([...userRows.values()].some(b=>b!==editingUserButton && b.dataset.userContact.toLowerCase()===contact.toLowerCase())){
       roleFeedback.textContent=thai?'อีเมลหรือเบอร์โทรนี้มีผู้ใช้แล้ว':'This contact is already in use.';
-      userContactInput.focus();
+      invalidAccount(1,roleFeedback.textContent);userContactInput.focus();
       return;
     }
     const key = editingUserButton?.dataset.recordKey || editingUserButton?.dataset.userContact || crypto.randomUUID();
     try{
       const accounts=readAccounts();
-      values.staffId=accounts.get(key)?.staffId||crypto.randomUUID();
+      values.createdHere=!editingUserButton||!!accounts.get(key)?.createdHere;values.staffId=accounts.get(key)?.staffId||crypto.randomUUID();
       accounts.set(key,values);
       localStorage.setItem(roleKey,JSON.stringify([...accounts]));
     }catch{
@@ -837,5 +866,5 @@
 <script src="article-editor.js?v=20261025-content-save"></script>
 <script src="admin-settings.js?v=20261223-r1"></script>
 <script src="portal-orders.js?v=20261223-r1"></script>
-<script src="portal.js?v=20261223-r3"></script>
+<script src="portal.js?v=20261223-r4"></script>
 </body></html>

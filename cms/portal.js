@@ -115,7 +115,9 @@ function support(box,s,w){
  const cases=values(w.cases).sort((a,b)=>Date.parse(a.appointmentAt||a.at)-Date.parse(b.appointmentAt||b.at));
  if(!cases.length)appointments.append(empty());
  for(const c of cases){
-  const card=listCard(c.id,stage(c),text([c.name,c.contact?.phone,c.doctorId,stamp(c.appointmentAt)].filter(Boolean).join(' · ')));
+  const payment=({paid:T('ชำระแล้ว','Paid'),pending:T('รอชำระ','Unpaid'),acknowledged:T('รับทราบค่าปรึกษาแล้ว','Fee acknowledged')})[c.consultationPayment]||T('ไม่ทราบสถานะชำระ','Payment unconfirmed');
+  const waiting=['waiting','accepted','callback'].includes(c.status)&&!c.appointmentAt&&c.at?T('รอ ','Waiting ')+Math.max(0,Math.floor((Date.now()-Date.parse(c.waitingRoomAt||c.at))/60000))+T(' นาที',' min'):'';
+  const card=listCard(c.id,stage(c),text([c.name,c.contact?.phone,c.doctorId,c.appointmentAt?stamp(c.appointmentAt):'',payment,waiting].filter(Boolean).join(' · ')));
   const fail=select(T('เหตุผลที่ปรึกษาไม่สำเร็จ','Failure reason'),[['',T('เลือกเหตุผล','Choose a reason')],...fields['Consultation Failure Reason'].map(option)]);
   if(['waiting','callback','accepted','booked'].includes(c.status)){
    const at=field(T('วันและเวลานัดใหม่ (เวลาประเทศไทย)','New appointment (Bangkok)'),'datetime-local');
@@ -347,6 +349,62 @@ function quality(box,s){
  box.append(p);
 }
 
+
+function setupChannels(){
+ const table=$('#config .table'),target=table.closest('.panel'),heading=target.querySelector('.panel__head');
+ const name=field(T('ชื่อช่องทาง','Channel name')),ref=field(T('รหัสช่องทาง','Channel ID'));
+ const group=select(T('กลุ่มราคา','Price group'),fields['Price Group'].map(option));
+ const checkbox=(name,enabled=false)=>{
+  const input=node('input');input.type='checkbox';input.checked=enabled;
+  return {input,label:node('label','',input,' '+name)};
+ };
+ const auto=checkbox(T('จับคู่อัตโนมัติ','Auto-match'),true),choose=checkbox(T('เลือกแพทย์','Choose doctor')),nurse=checkbox(T('คัดกรองก่อนตรวจ','Pre-screen'));
+ const list=node('div','portal-panel'),form=node('div','portal-card');
+ form.hidden=true;form.dataset.channelEditor='';
+ const error=node('div','account-error');error.setAttribute('role','alert');
+ let current=null;
+ const setForm=r=>{
+  current=r;name.input.value=r?.name||'';ref.input.value=r?.ref||'';group.input.value=r?.price||'1';
+  group.input.dispatchEvent(new Event('cms-sync'));
+  auto.input.checked=r?.auto??true;choose.input.checked=!!r?.choose;nurse.input.checked=!!r?.nurse;
+  error.textContent='';form.hidden=false;name.input.focus();return false;
+ };
+ function draw(){
+  list.replaceChildren();
+  for(const r of state().channels||[]){
+   const desc=[r.auto?auto.label.textContent:'',r.choose?choose.label.textContent:'',r.nurse?nurse.label.textContent:''].filter(Boolean).join(' · ');
+   const edit=button(T('แก้ไข','Edit'),()=>setForm(r),'secondary');
+   const remove=button(T('ลบช่องทาง','Remove channel'),()=>{
+    if(!confirm(T('ลบช่องทางตัวอย่าง ','Remove demo channel ')+r.name+'?'))return false;
+    change('channel.remove',r.ref,s=>{
+     if(s.channels?.find(v=>v.id===r.id)?.at!==r.at)throw Error(stale);
+     s.channels=s.channels.filter(v=>v.id!==r.id);
+    });form.hidden=true;draw();
+   },'danger');
+   list.append(listCard(r.name+' · '+r.ref,status('Price Group',r.price),text(desc),line(edit,remove)));
+  }
+  heading.querySelector('.badge').textContent=(table.tBodies[0].rows.length+list.childElementCount)+T(' ช่องทาง',' channels');
+ }
+ const save=button(T('บันทึกช่องทาง','Save channel'),()=>{
+  const record={id:current?.id||id(),name:name.get(),ref:ref.get().toLowerCase(),price:group.get(),auto:auto.input.checked,choose:choose.input.checked,nurse:nurse.input.checked,at:now()};
+  if(!record.auto&&!record.choose){error.textContent=T('เลือกวิธีหาแพทย์อย่างน้อยหนึ่งวิธี','Choose at least one matching method');return false;}
+  change('channel.save',record.ref,s=>{
+   s.channels??=[];
+   const old=s.channels.find(v=>v.id===record.id);
+   if(old?.at!==current?.at)throw Error(stale);
+   if(['krane','direct','mtl','grab'].includes(record.ref)||s.channels.some(v=>v.ref===record.ref&&v.id!==record.id))throw Error(T('รหัสช่องทางซ้ำ','Channel ID already exists'));
+   if(old)Object.assign(old,record);else s.channels.push(record);
+  });
+  form.hidden=true;draw();
+ });
+ save.dataset.channelSave='';
+ const add=button(T('เพิ่มช่องทาง','Add channel'),()=>setForm(null));add.dataset.channelAdd='';
+ form.append(line(name,ref,group),line(auto.label,choose.label,nurse.label),error,line(save,button(T('ยกเลิก','Cancel'),()=>{form.hidden=true;return false;},'secondary')));
+ const panel=node('section','panel portal-panel',row(node('h2','panel__title',T('ช่องทางเพิ่มเติม','Additional channels')),add),form,list);
+ target.after(panel);draw();
+}
+
+
 function setupQuestions(){
  const trigger=$('[data-question-edit]'),hint=$('#quiz-build-note');
  hint.textContent=T('แก้ไขคำถามเสริมในชุดทดสอบเท่านั้น คงคำถามหลักและการคัดกรองเดิม','Supplemental questions in the review build only. Core screening stays unchanged.');
@@ -355,12 +413,15 @@ function setupQuestions(){
  const programs=[['general',label(fields['Health Program'][0])],['weight','re:body'],['hair','re:hair'],['sexual','re:flow'],['skin',T('ผิว','Skin')],['sleep',T('การนอน','Sleep')],['hormone',T('ฮอร์โมน','Hormone')]];
  const target=select(T('แบบสอบถาม','Questionnaire'),programs),lang=select(T('ภาษา','Language'),[['th','ไทย'],['en','English']]);
  const title=field(T('คำถาม','Question')),choices=field(T('ตัวเลือก บรรทัดละหนึ่งข้อ','Options, one per line'),'textarea');
- const type=select(T('วิธีตอบ','Answer type'),[['single',T('เลือกหนึ่งข้อ','Single choice')],['multi',T('เลือกหลายข้อ','Multiple choice')]]);
+ const type=select(T('วิธีตอบ','Answer type'),[['single',T('เลือกหนึ่งข้อ','Single choice')],['multi',T('เลือกหลายข้อ','Multiple choice')],['dropdown',T('รายการเลือก','Dropdown')],['text',T('พิมพ์คำตอบ','Free text')],['date',T('วันที่','Date')]]);
  const preview=node('div','portal-panel'),list=node('div','portal-panel');
  let current=null;
  const optionList=()=>[...new Set(choices.input.value.split('\n').map(v=>v.trim()).filter(Boolean))];
  function draw(){
   preview.replaceChildren(strong(title.input.value));
+  choices.hidden=['text','date'].includes(type.get());
+  if(choices.hidden){preview.append(field(title.input.value,type.get()));return;}
+  if(type.get()==='dropdown'){preview.append(select(title.input.value,optionList()));return;}
   const group=id();
   for(const v of optionList()){
    const input=node('input');input.type=type.get()==='multi'?'checkbox':'radio';input.name=group;
@@ -381,8 +442,8 @@ function setupQuestions(){
   if(!items.length)list.append(empty());
  }
  const save=button(T('บันทึกร่าง','Save draft'),()=>{
-  const v={id:current?.id||id(),program:target.get(),lang:lang.get(),title:title.get(),type:type.get(),options:optionList(),active:false,updated:now()};
-  if(v.options.length<2)throw Error(T('ต้องมีอย่างน้อย 2 ตัวเลือก','At least two options required'));
+  const v={id:current?.id||id(),program:target.get(),lang:lang.get(),title:title.get(),type:type.get(),options:choices.hidden?[]:optionList(),active:false,updated:now()};
+  if(!choices.hidden&&v.options.length<2)throw Error(T('ต้องมีอย่างน้อย 2 ตัวเลือก','At least two options required'));
   change('question.save',v.id,x=>{
    x.questions??=[];const prev=x.questions.find(t=>t.id===v.id);
    if(prev?.updated!==current?.updated)throw Error(stale);
@@ -551,6 +612,7 @@ addEventListener('storage',e=>{
  render();
 });
 if(!doctor){
+ setupChannels();
  setupQuestions();
  if(role==='Admin'){
   $$('#cases [data-service]').forEach(el=>el.removeAttribute('data-service'));
