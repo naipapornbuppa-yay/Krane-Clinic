@@ -107,34 +107,36 @@
   font-size: 13px;
   padding: 7px 12px;
 }
-:is(.role-doctor,.role-admin) .btn--secondary,
-.role-doctor [data-agenda-queue],
-.role-doctor .doctor-duty-agenda [data-agenda-filter],
+/* The icon and label share one ink. Every duty action uses a flat tonal fill. */
+.role-doctor :is([data-action=accept],[data-duty-start],[data-duty-accept]),
+.role-doctor [data-state=break] [data-duty-pause],
+.role-doctor [data-workflow-case] .btn,
 .role-admin :is([data-user-open=edit],[data-edit-article]) {
-  background: #f0f5ff;
-  color: var(--color-accent-hover);
-  border: 1px solid #c5d4ed;
+  background:var(--btn-primary-bg);color:var(--btn-primary-ink);
 }
-:is(.role-doctor,.role-admin) .btn--secondary:hover,
-.role-doctor [data-agenda-queue]:hover,
-.role-doctor .doctor-duty-agenda [data-agenda-filter]:hover,
-.role-admin :is([data-user-open=edit],[data-edit-article]):hover {background:#e0ebff;border-color:var(--color-accent)}
-.role-doctor :is(.doctor-duty-agenda,.clinical-workspace__tabs) .btn[aria-pressed=true] {
-  background:var(--color-accent);
-  border-color:var(--color-accent);
-  color:white;
+.role-doctor :is([data-action=accept],[data-duty-start],[data-duty-accept]):hover,
+.role-doctor [data-state=break] [data-duty-pause]:hover,
+.role-doctor [data-workflow-case] .btn:hover,
+.role-admin :is([data-user-open=edit],[data-edit-article]):hover {background:var(--btn-primary-bg-hover)}
+:is(.role-admin,.role-doctor) :is([data-duty-stop],[data-duty-confirm-stop],[data-action=cancel],[data-action=absent]) {
+  background:var(--btn-danger-bg);color:var(--btn-danger-ink);
 }
-:is(.role-admin,.role-doctor) :is(.btn--danger,[data-duty-stop],[data-action=cancel],[data-action=absent]) {
-  color:#a12d39;background:#fff3f3;border-color:#eab8bd;
+:is(.role-admin,.role-doctor) :is([data-duty-stop],[data-duty-confirm-stop],[data-action=cancel],[data-action=absent]):hover {background:var(--color-danger-soft)}
+.role-doctor .clinical-workspace {
+  --line:var(--color-line);
+  --muted:var(--color-ink-3);
+  --bg:var(--cms-surface-quiet);
+  border:0;border-radius:var(--r-panel);box-shadow:var(--shadow-card);
 }
-:is(.role-admin,.role-doctor) :is(.btn--danger,[data-duty-stop],[data-action=cancel],[data-action=absent]):hover {background:#ffe1e3;border-color:#b43c48}
-.role-doctor [data-duty-confirm-stop] {background:#b02e3c;color:white}
-.role-doctor [data-duty-confirm-stop]:hover {background:#912431}
-.role-doctor :is([data-duty-start],[data-duty-accept],[data-action=accept]),
-.role-doctor [data-state=break] [data-duty-pause] {background:#08765e;color:white;border-color:transparent}
-.role-doctor :is([data-duty-start],[data-duty-accept],[data-action=accept]):hover,
-.role-doctor [data-state=break] [data-duty-pause]:hover {background:#065c49}
-.role-doctor [data-state=available] [data-duty-pause] {background:#fff5d9;border-color:#edce82;color:#805008}
+.role-doctor .clinical-workspace__list .clinical-workspace__card {
+  border:0;background:var(--cms-surface-quiet);border-radius:var(--control-radius);
+}
+.role-doctor .clinical-workspace :is(input,textarea,select):not(:focus) {
+  background:var(--cms-surface-sunk);border-color:transparent;
+}
+.role-doctor .clinical-workspace__tabs .btn[aria-pressed=true] {
+  color:var(--btn-primary-ink);background:var(--color-accent-soft);
+}
 :is(.role-doctor,.role-admin) .btn:disabled {opacity:.55;cursor:not-allowed;box-shadow:none}
 :is(.role-doctor,.role-admin) :is(.btn,.doctor-duty-metric,.doctor-case-row,.chip,.cms-rail__link):focus-visible {
   outline:3px solid var(--color-accent);outline-offset:3px;
